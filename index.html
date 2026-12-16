@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#d99b52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Through the Desert - Edición Oficial 2J / IA</title>
+<style>
+  :root {
+    --bg: #f4e4c1;
+    --panel: #3b2818;
+    --text: #fdf6e7;
+    --accent: #e08e45;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    background: var(--panel);
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    z-index: 10;
+  }
+  .player-box {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+    min-width: 85px;
+  }
+  .player-box.active {
+    border-color: #ffd166;
+    background: rgba(255, 209, 102, 0.15);
+  }
+  .p-name { font-size: 0.8rem; font-weight: bold; }
+  .p-score { font-size: 1.15rem; font-weight: 800; color: #ffd166; }
+
+  #status-bar {
+    background: #5c3d24;
+    text-align: center;
+    padding: 5px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  #board-container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle, #f7e9cc 0%, #e3c896 100%);
+  }
+  canvas {
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: manipulation;
+  }
+
+  footer {
+    background: var(--panel);
+    padding: 8px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 10;
+  }
+  .controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+  }
+  .color-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 10px;
+    border: 3px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.72rem;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .color-btn.selected {
+    border-color: #ffffff;
+    transform: scale(1.06);
+    box-shadow: 0 0 10px rgba(255,255,255,0.6);
+  }
+  .color-btn:disabled {
+    opacity: 0.35;
+    transform: none;
+  }
+  .action-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 0.8rem;
+    cursor: pointer;
+    flex: 1;
+  }
+  .action-btn.secondary { background: #6c584c; }
+  .action-btn.undo { background: #b5651d; }
+  .action-btn:disabled { opacity: 0.4; cursor: default; }
+
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 18px;
+    z-index: 100;
+  }
+  .modal-content {
+    background: var(--panel);
+    padding: 20px;
+    border-radius: 14px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    border: 2px solid #ffd166;
+    line-height: 1.45;
+  }
+  .modal-content h2 { color: #ffd166; margin-bottom: 12px; }
+  .score-table { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 0.9rem; }
+  .score-table td, .score-table th { padding: 6px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .mode-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+    border: none;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .mode-btn.alt { background: #2a9d8f; }
+</style>
+</head>
+<body>
+
+<header>
+  <div id="p1-box" class="player-box active">
+    <span class="p-name">Jugador 1</span>
+    <span id="p1-score" class="p-score">0 pts</span>
+  </div>
+  <div style="text-align:center;">
+    <div style="font-size:0.7rem; opacity:0.8;">Reserva</div>
+    <div id="camel-pool" style="font-weight:bold; font-size:0.9rem;">-</div>
+  </div>
+  <div id="p2-box" class="player-box" style="text-align:right;">
+    <span class="p-name" id="p2-label">Jugador 2</span>
+    <span id="p2-score" class="p-score">0 pts</span>
+  </div>
+</header>
+
+<div id="status-bar">Elige modo de juego</div>
+
+<div id="board-container">
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<footer>
+  <div class="controls-row" id="color-selector"></div>
+  <div class="controls-row">
+    <button class="action-btn undo" id="undo-btn" onclick="undoMove()" disabled>↩ Deshacer</button>
+    <button class="action-btn secondary" id="pass-btn" onclick="endTurnEarly()" style="display:none;">Terminar Turno</button>
+    <button class="action-btn secondary" onclick="showRules()">Reglas</button>
+    <button class="action-btn" onclick="openModeSelect()">Nueva</button>
+  </div>
+</footer>
+
+<div id="modal">
+  <div class="modal-content" id="modal-body"></div>
+</div>
+
+<script>
+const COLORS = [
+  { id: 'pink',   name: 'Rosa',     hex: '#e85d9e' },
+  { id: 'purple', name: 'Violeta',  hex: '#8338ec' },
+  { id: 'blue',   name: 'Azul',     hex: '#3a86ff' },
+  { id: 'yellow', name: 'Amarillo', hex: '#e09f1f' },
+  { id: 'green',  name: 'Verde',    hex: '#2a9d8f' }
+];
+
+const HEX_RADIUS = 22;
+let hexes = [];
+let selectedColor = 'pink';
+let currentPlayer = 1;
+let vsAI = false;
+let aiThinking = false;
+let phase = 'LEADERS';
+let leadersPlaced = { 1: [], 2: [] };
+let camelsPlacedThisTurn = 0;
+let scores = { 1: 0, 2: 0 };
+let camelPool = {};
+let historyStack = [];
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Diseño fijo oficial de 2 jugadores (85 casillas: 5 Oasis, 33 Aguadas [11x1, 11x2, 11x3], 47 Desiertos)
+const OFFICIAL_2P_LAYOUT = [
+  { r: -4, qMin: -2, cells: ['D','W1','D','W2','D','O','D','W1','D'] },
+  { r: -3, qMin: -3, cells: ['W2','D','D','W3','D','D','W2','D','W3','D'] },
+  { r: -2, qMin: -3, cells: ['D','O','D','W1','D','W3','D','D','W1'] },
+  { r: -1, qMin: -4, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
+  { r:  0, qMin: -4, cells: ['D','W3','D','D','O','D','D','W1','D'] },
+  { r:  1, qMin: -5, cells: ['W2','D','W1','D','W3','D','D','W3','D','W2'] },
+  { r:  2, qMin: -5, cells: ['D','D','W3','D','W2','D','O','D','W1'] },
+  { r:  3, qMin: -6, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
+  { r:  4, qMin: -6, cells: ['D','W3','D','O','D','W1','D','W2','D'] }
+];
+
+function openModeSelect() {
+  document.getElementById('modal-body').innerHTML = `
+    <h2>Through the Desert</h2>
+    <p style="margin-bottom:14px; font-size:0.9rem;">Tablero Oficial de 2 Jugadores (85 casillas)</p>
+    <button class="mode-btn" onclick="startGame(true)">🤖 Jugar vs Computadora (IA)</button>
+    <button class="mode-btn alt" onclick="startGame(false)">👥 2 Jugadores (Mismo Celular)</button>
+  `;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function startGame(againstAI) {
+  vsAI = againstAI;
+  aiThinking = false;
+  document.getElementById('p2-label').innerText = vsAI ? 'IA (Bot)' : 'Jugador 2';
+  document.getElementById('modal').style.display = 'none';
+
+  scores = { 1: 0, 2: 0 };
+  currentPlayer = 1;
+  phase = 'LEADERS';
+  leadersPlaced = { 1: [], 2: [] };
+  camelsPlacedThisTurn = 0;
+  selectedColor = COLORS[0].id;
+  historyStack = [];
+
+  // 24 camellos por color en 2J (1 líder + 23 camellos de reserva)
+  COLORS.forEach(c => camelPool[c.id] = 23);
+
+  buildOfficialBoard();
+  buildColorButtons();
+  updateUI();
+  resizeCanvas();
+}
+
+function buildOfficialBoard() {
+  hexes = [];
+  const mapCode = {
+    'D': 'DESERT',
+    'O': 'OASIS',
+    'W1': 'WATER_1',
+    'W2': 'WATER_2',
+    'W3': 'WATER_3'
+  };
+  OFFICIAL_2P_LAYOUT.forEach(row => {
+    row.cells.forEach((code, idx) => {
+      hexes.push({
+        q: row.qMin + idx,
+        r: row.r,
+        terrain: mapCode[code],
+        piece: null
+      });
+    });
+  });
+}
+
+function getNeighbors(h) {
+  const dirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+  return dirs.map(([dq, dr]) => hexes.find(x => x.q === h.q + dq && x.r === h.r + dr)).filter(Boolean);
+}
+
+function saveState() {
+  historyStack.push({
+    hexes: hexes.map(h => ({ q: h.q, r: h.r, terrain: h.terrain, piece: h.piece ? { ...h.piece } : null })),
+    selectedColor,
+    currentPlayer,
+    phase,
+    leadersPlaced: { 1: [...leadersPlaced[1]], 2: [...leadersPlaced[2]] },
+    camelsPlacedThisTurn,
+    scores: { ...scores },
+    camelPool: { ...camelPool }
+  });
+  if (historyStack.length > 40) historyStack.shift();
+}
+
+function undoMove() {
+  if (historyStack.length === 0 || aiThinking || phase === 'GAMEOVER') return;
+  let prev = historyStack.pop();
+  // Si jugamos contra IA y el estado anterior pertenecía a la IA, retroceder hasta el turno del humano
+  while (vsAI && prev && prev.currentPlayer === 2 && historyStack.length > 0) {
+    prev = historyStack.pop();
+  }
+  if (!prev) return;
+
+  prev.hexes.forEach((savedH, i) => {
+    hexes[i].terrain = savedH.terrain;
+    hexes[i].piece = savedH.piece;
+  });
+  selectedColor = prev.selectedColor;
+  currentPlayer = prev.currentPlayer;
+  phase = prev.phase;
+  leadersPlaced = prev.leadersPlaced;
+  camelsPlacedThisTurn = prev.camelsPlacedThisTurn;
+  scores = prev.scores;
+  camelPool = prev.camelPool;
+
+  updateUI();
+  drawBoard();
+}
+
+function buildColorButtons() {
+  const container = document.getElementById('color-selector');
+  container.innerHTML = '';
+  COLORS.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'color-btn' + (selectedColor === c.id ? ' selected' : '');
+    btn.style.backgroundColor = c.hex;
+    btn.id = 'btn-' + c.id;
