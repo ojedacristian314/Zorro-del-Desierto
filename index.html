@@ -203,6 +203,7 @@ const COLORS = [
 ];
 const HEX_RADIUS = 22;
 let hexes = [];
+let hexMap = {}; // Mapa "q,r" -> índice en hexes
 let selectedColor = 'pink';
 let currentPlayer = 1;
 let vsAI = false;
@@ -215,8 +216,8 @@ let camelsAllowedThisTurn = 2;
 let isFirstCamelTurn = true;
 let scores = { 1: 0, 2: 0 };
 let camelPool = {};
-let scoredOasisCaravans = {}; // Registra "player-color-oasisIdx" ya puntuados
-let enclosedBlockedHexes = new Set(); // Índices de hexágonos vacíos dentro de áreas cercadas
+let scoredOasisCaravans = {};
+let enclosedOwnerByHex = {}; // idx -> { player: 1|2, color: string }
 let historyStack = [];
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -234,8 +235,8 @@ const OFFICIAL_2P_LAYOUT = [
 ];
 function openModeSelect() {
 document.getElementById('modal-body').innerHTML = `
-<h2>Through the Desert</h2>
-<p style="margin-bottom:14px; font-size:0.9rem;">Reglamento Oficial Devir 2025 (2 Jugadores - 85 casillas)</p>
+<h2>Through the Desert v3</h2>
+<p style="margin-bottom:14px; font-size:0.9rem;">Reglamento Oficial Devir 2025 (2 Jugadores)</p>
 <button class="mode-btn" onclick="startGame(true)">🤖 Jugar vs Computadora (IA)</button>
 <button class="mode-btn alt" onclick="startGame(false)">👥 2 Jugadores (Mismo Celular)</button>
 `;
@@ -256,9 +257,8 @@ camelsAllowedThisTurn = 2;
 isFirstCamelTurn = true;
 selectedColor = COLORS[0].id;
 scoredOasisCaravans = {};
-enclosedBlockedHexes = new Set();
+enclosedOwnerByHex = {};
 historyStack = [];
-// Regla oficial 2 jugadores: 22 camellos de cada color (sin contar líderes)
 COLORS.forEach(c => camelPool[c.id] = 22);
 buildOfficialBoard();
 buildColorButtons();
@@ -267,6 +267,7 @@ resizeCanvas();
 }
 function buildOfficialBoard() {
 hexes = [];
+hexMap = {};
 const mapCode = {
 'D': 'DESERT',
 'O': 'OASIS',
@@ -276,22 +277,37 @@ const mapCode = {
 };
 OFFICIAL_2P_LAYOUT.forEach(row => {
 row.cells.forEach((code, idx) => {
+const q = row.qMin + idx;
+const r = row.r;
+const newIdx = hexes.length;
 hexes.push({
-q: row.qMin + idx,
-r: row.r,
+idx: newIdx,
+q: q,
+r: r,
 terrain: mapCode[code],
 piece: null
 });
+hexMap[q + ',' + r] = newIdx;
 });
 });
 }
 function getNeighbors(h) {
 const dirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
-return dirs.map(([dq, dr]) => hexes.find(x => x.q === h.q + dq && x.r === h.r + dr)).filter(Boolean);
+const result = [];
+for (let i = 0; i < dirs.length; i++) {
+const nq = h.q + dirs[i][0];
+const nr = h.r + dirs[i][1];
+const nIdx = hexMap[nq + ',' + nr];
+if (nIdx !== undefined) {
+result.push(hexes[nIdx]);
+}
+}
+return result;
 }
 function saveState() {
 historyStack.push({
-hexes: hexes.map(h => ({ q: h.q, r: h.r, terrain: h.terrain, piece: h.piece ? { ...h.piece } : null })),
+hexes: hexes.map(h => ({ idx: h.idx, q: h.q, r: h.r, terrain: h.terrain, piece: h.piece ? { ...h.piece } :
+null })),
 selectedColor,
 currentPlayer,
 phase,
@@ -303,7 +319,7 @@ isFirstCamelTurn,
 scores: { ...scores },
 camelPool: { ...camelPool },
 scoredOasisCaravans: { ...scoredOasisCaravans },
-enclosedBlockedHexes: Array.from(enclosedBlockedHexes)
+enclosedOwnerByHex: JSON.parse(JSON.stringify(enclosedOwnerByHex))
 });
 if (historyStack.length > 50) historyStack.shift();
 }
@@ -329,7 +345,7 @@ isFirstCamelTurn = prev.isFirstCamelTurn;
 scores = prev.scores;
 camelPool = prev.camelPool;
 scoredOasisCaravans = prev.scoredOasisCaravans;
-enclosedBlockedHexes = new Set(prev.enclosedBlockedHexes);
+enclosedOwnerByHex = prev.enclosedOwnerByHex;
 updateUI();
 drawBoard();
 }
@@ -355,7 +371,6 @@ function isColorDisabledForCurrent(cId) {
 if (aiThinking || phase === 'GAMEOVER') return true;
 if (phase === 'LEADERS') {
 if (leadersPlaced[currentPlayer].includes(cId)) return true;
-// Regla pág. 2: En el primer turno de colocación de líder, J2 debe elegir un color distinto a J1
 if (currentPlayer === 2 && leadersPlaced[2].length === 0 && firstLeaderColorP1 === cId) {
 return true;
 }
@@ -399,33 +414,37 @@ status.innerText = '¡Partida Finalizada!';
 }
 }
 function isValidMoveFor(h, player, color) {
-const hIdx = hexes.indexOf(h);
-// Nunca se puede colocar sobre otra pieza ni sobre un marcador de oasis
-if (h.piece !== null || h.terrain === 'OASIS') return false;
-// Regla pág. 3: Una vez cercada un área, nadie puede colocar camellos dentro
-if (enclosedBlockedHexes.has(hIdx)) return false;
+if (!h) return false;
+if (h.piece !== null) return false;
+if (h.terrain === 'OASIS') return false;
+if (enclosedOwnerByHex[h.idx] !== undefined) return false;
 if (phase === 'LEADERS') {
-// Regla pág. 2: Solo en hexágono vacío sin oasis, sin abrevadero y sin otro líder
 if (h.terrain !== 'DESERT') return false;
 if (leadersPlaced[player].includes(color)) return false;
 if (player === 2 && leadersPlaced[2].length === 0 && firstLeaderColorP1 === color) return false;
 const neighbors = getNeighbors(h);
-// Regla pág. 2: No puede colocarse al lado de un marcador de oasis ni de otro líder (de ningún jugador o color)
-if (neighbors.some(n => n.terrain === 'OASIS')) return false;
-if (neighbors.some(n => n.piece && n.piece.type === 'LEADER')) return false;
+for (let i = 0; i < neighbors.length; i++) {
+const n = neighbors[i];
+if (n.terrain === 'OASIS') return false;
+if (n.piece !== null && n.piece.type === 'LEADER') return false;
+}
 return true;
 }
 if (phase === 'CAMELS') {
 if (camelPool[color] <= 0) return false;
 const neighbors = getNeighbors(h);
-// Debe extender una caravana propia del mismo color
-const connectsToOwn = neighbors.some(n => n.piece && n.piece.player === player && n.piece.color === color);
-if (!connectsToOwn) return false;
-// Nunca puede colocarse junto a una caravana del mismo color de otro jugador
-const touchesEnemySameColor = neighbors.some(n => n.piece && n.piece.player !== player && n.piece.color ===
-color);
-if (touchesEnemySameColor) return false;
-return true;
+let connectsToOwn = false;
+for (let i = 0; i < neighbors.length; i++) {
+const n = neighbors[i];
+if (n.piece !== null && n.piece.color === color) {
+if (n.piece.player === player) {
+connectsToOwn = true;
+} else {
+return false; // Toca caravana del rival del mismo color
+}
+}
+}
+return connectsToOwn;
 }
 return false;
 }
@@ -438,74 +457,79 @@ if (phase === 'GAMEOVER' || aiThinking) return;
 if (!isValidMove(h)) return;
 executeMove(h, currentPlayer, selectedColor);
 }
-// Revisa oasis adyacentes a una caravana (cada caravana puntúa cada oasis 1 sola vez)
 function checkOasisScoringForCaravan(player, color) {
-hexes.forEach((h, idx) => {
+for (let i = 0; i < hexes.length; i++) {
+const h = hexes[i];
 if (h.terrain === 'OASIS') {
-const key = `${player}-${color}-${idx}`;
+const key = `${player}-${color}-${h.idx}`;
 if (!scoredOasisCaravans[key]) {
 const neighbors = getNeighbors(h);
-if (neighbors.some(n => n.piece && n.piece.player === player && n.piece.color === color)) {
+if (neighbors.some(n => n.piece !== null && n.piece.player === player && n.piece.color === color)) {
 scoredOasisCaravans[key] = true;
 scores[player] += 5;
 }
 }
 }
-});
 }
-// Regla pág. 3: Cercar áreas usando 1 sola caravana (mismo jugador y mismo color) y los límites del mapa
+}
+// Detecta áreas cercadas usando 1 sola caravana (player + color) y los límites del tablero
 function evaluateEnclosedAreas(player, color) {
-const visited = new Set();
-hexes.forEach((h, idx) => {
-if (h.piece === null && !enclosedBlockedHexes.has(idx) && !visited.has(idx)) {
+const visited = {};
+for (let i = 0; i < hexes.length; i++) {
+const startHex = hexes[i];
+if (startHex.piece === null && enclosedOwnerByHex[startHex.idx] === undefined && !visited[startHex.idx]) {
 const region = [];
-const borderingCaravans = new Set();
-let hasEnemyOrOtherCaravan = false;
-const queue = [h];
-visited.add(idx);
+const queue = [startHex];
+visited[startHex.idx] = true;
+let touchesTargetCaravan = false;
+let touchesOtherPiece = false;
 while (queue.length > 0) {
 const curr = queue.shift();
 region.push(curr);
 const neigh = getNeighbors(curr);
-// Los bordes del mapa (neigh.length < 6) actúan como límite natural válido
-neigh.forEach(n => {
-const nIdx = hexes.indexOf(n);
+// Nota: Si neigh.length < 6, toca el límite exterior del mapa, lo cual es válido para cercar según el manual
+(pág. 3)
+for (let j = 0; j < neigh.length; j++) {
+const n = neigh[j];
 if (n.piece !== null) {
 if (n.piece.player === player && n.piece.color === color) {
-borderingCaravans.add(`${n.piece.player}-${n.piece.color}`);
+touchesTargetCaravan = true;
 } else {
-// Toca otra caravana distinta (de otro color o del rival) -> No se puede cercar con múltiples caravanas
-hasEnemyOrOtherCaravan = true;
+touchesOtherPiece = true;
 }
-} else if (!visited.has(nIdx)) {
-visited.add(nIdx);
+} else if (enclosedOwnerByHex[n.idx] !== undefined) {
+// Si toca un área ya cercada previamente por otra caravana, no se fusiona
+if (enclosedOwnerByHex[n.idx].player !== player || enclosedOwnerByHex[n.idx].color !== color) {
+touchesOtherPiece = true;
+}
+} else if (!visited[n.idx]) {
+visited[n.idx] = true;
 queue.push(n);
 }
-});
 }
-// Debe estar rodeada exclusivamente por 1 sola caravana (player + color) y bordes del mapa, y no contener
-piezas dentro
-if (!hasEnemyOrOtherCaravan && borderingCaravans.size === 1 && region.length > 0) {
-region.forEach(cell => {
-const cIdx = hexes.indexOf(cell);
-enclosedBlockedHexes.add(cIdx);
-// Regla pág. 3: Te llevas inmediatamente todos los abrevaderos del área cercada
+}
+// Si el componente conectado de casillas vacías está rodeado exclusivamente por esa única caravana (y los
+bordes del tablero)
+if (touchesTargetCaravan && !touchesOtherPiece && region.length > 0) {
+for (let k = 0; k < region.length; k++) {
+const cell = region[k];
+enclosedOwnerByHex[cell.idx] = { player: player, color: color };
+// Te llevas inmediatamente todas las fichas de abrevadero del área cercada
 if (cell.terrain === 'WATER_1') { scores[player] += 1; cell.terrain = 'DESERT'; }
 if (cell.terrain === 'WATER_2') { scores[player] += 2; cell.terrain = 'DESERT'; }
 if (cell.terrain === 'WATER_3') { scores[player] += 3; cell.terrain = 'DESERT'; }
-// Regla pág. 3: +5 puntos por cada marcador de oasis del área cercada al que la caravana aún no esté
-conectada
+// +5 puntos por cada marcador de oasis del área cercada al que la caravana aún no esté conectada
 if (cell.terrain === 'OASIS') {
-const key = `${player}-${color}-${cIdx}`;
+const key = `${player}-${color}-${cell.idx}`;
 if (!scoredOasisCaravans[key]) {
 scoredOasisCaravans[key] = true;
 scores[player] += 5;
 }
 }
-});
 }
 }
-});
+}
+}
 }
 function executeMove(h, player, color) {
 saveState();
@@ -522,7 +546,6 @@ if (leadersPlaced[1].length === 5 && leadersPlaced[2].length === 5) {
 phase = 'CAMELS';
 currentPlayer = 1;
 isFirstCamelTurn = true;
-// Regla pág. 2: En partidas de 2 jugadores, el primer jugador coloca solo 1 camello en su primer turno
 camelsAllowedThisTurn = 1;
 camelsPlacedThisTurn = 0;
 selectedColor = COLORS[0].id;
@@ -530,25 +553,18 @@ selectedColor = COLORS[0].id;
 } else if (phase === 'CAMELS') {
 h.piece = { type: 'CAMEL', color: color, player: player };
 camelPool[color]--;
-// Tomar abrevadero si lo hay
 if (h.terrain === 'WATER_1') { scores[player] += 1; h.terrain = 'DESERT'; }
 if (h.terrain === 'WATER_2') { scores[player] += 2; h.terrain = 'DESERT'; }
 if (h.terrain === 'WATER_3') { scores[player] += 3; h.terrain = 'DESERT'; }
-// Puntúa oasis adyacente (1 vez por caravana)
 checkOasisScoringForCaravan(player, color);
-// Verifica si esta jugada cerró un área con esta caravana
 evaluateEnclosedAreas(player, color);
 camelsPlacedThisTurn++;
-// Regla pág. 4: Si el primer camello colocado en tu turno es el último de su color, aún debes colocar el segundo
-camello de ese turno antes de finalizar
 const turnComplete = camelsPlacedThisTurn >= camelsAllowedThisTurn;
 const anyColorEmpty = Object.values(camelPool).some(count => count === 0);
 if (turnComplete && anyColorEmpty) {
 finishGame();
 return;
 }
-// Si colocó el último camello de un color en su 1er movimiento, pero no tiene ningún movimiento legal para el 2do
-camello, termina
 const hasAnyValidMove = COLORS.some(c => hexes.some(cell => isValidMoveFor(cell, currentPlayer, c.id)));
 if (turnComplete || !hasAnyValidMove) {
 if (anyColorEmpty) {
@@ -561,7 +577,6 @@ isFirstCamelTurn = false;
 camelsAllowedThisTurn = 2;
 }
 currentPlayer = currentPlayer === 1 ? 2 : 1;
-// Verificar si el siguiente jugador tiene algún movimiento legal (regla pág. 4)
 const nextPlayerCanMove = COLORS.some(c => hexes.some(cell => isValidMoveFor(cell, currentPlayer, c.id)));
 if (!nextPlayerCanMove) {
 finishGame();
@@ -572,8 +587,6 @@ const avail = COLORS.find(c => camelPool[c.id] > 0);
 if (avail) selectedColor = avail.id;
 }
 } else if (camelPool[selectedColor] <= 0) {
-// Si se agotó el color recién usado en el primer camello del turno, cambiar automáticamente a otro disponible
-para el segundo camello
 const avail = COLORS.find(c => camelPool[c.id] > 0);
 if (avail) selectedColor = avail.id;
 }
@@ -605,7 +618,6 @@ neighbors.forEach(n => {
 if (n.terrain === 'WATER_3') val += 5.0;
 if (n.terrain === 'WATER_2') val += 3.2;
 if (n.terrain === 'WATER_1') val += 1.6;
-// Cercanía a un oasis a 2 pasos
 getNeighbors(n).forEach(nn => {
 if (nn.terrain === 'OASIS') val += 2.5;
 });
@@ -637,8 +649,7 @@ if (h.terrain === 'WATER_1') val += 2.5;
 const neighbors = getNeighbors(h);
 neighbors.forEach(n => {
 if (n.terrain === 'OASIS') {
-const oIdx = hexes.indexOf(n);
-const key = `2-${c.id}-${oIdx}`;
+const key = `2-${c.id}-${n.idx}`;
 if (!scoredOasisCaravans[key]) val += 9.0;
 }
 if (n.piece === null) {
@@ -685,14 +696,26 @@ setTimeout(playAITurn, 450);
 }
 }
 }
+function getEnclosedPoints(player) {
+let pts = 0;
+for (let i = 0; i < hexes.length; i++) {
+const h = hexes[i];
+const ownerInfo = enclosedOwnerByHex[h.idx];
+// Regla pág. 4: +1 punto por cada hexágono vacío en sus áreas cercadas. Los hexágonos con marcadores de oasis NO
+añaden puntos por las áreas cercadas.
+if (ownerInfo && ownerInfo.player === player && h.piece === null && h.terrain !== 'OASIS') {
+pts += 1;
+}
+}
+return pts;
+}
 function finishGame() {
 phase = 'GAMEOVER';
 aiThinking = false;
 let breakdown = {
-1: { board: scores[1], longest: 0, enclosed: 0 },
-2: { board: scores[2], longest: 0, enclosed: 0 }
+1: { board: scores[1], longest: 0, enclosed: getEnclosedPoints(1) },
+2: { board: scores[2], longest: 0, enclosed: getEnclosedPoints(2) }
 };
-// Regla pág. 4: Ficha de 10 puntos de caravana más grande por color (5 puntos c/u si hay empate)
 COLORS.forEach(c => {
 const size1 = getCaravanSize(1, c.id);
 const size2 = getCaravanSize(2, c.id);
@@ -701,39 +724,6 @@ else if (size2 > size1 && size2 > 1) breakdown[2].longest += 10;
 else if (size1 === size2 && size1 > 1) {
 breakdown[1].longest += 5;
 breakdown[2].longest += 5;
-}
-});
-// Regla pág. 4: +1 punto por cada hexágono vacío en áreas cercadas (los hexágonos con oasis NO añaden puntos por
-área cercada)
-const visited = new Set();
-hexes.forEach((h, idx) => {
-if (h.piece === null && !visited.has(idx)) {
-const region = [];
-const borderingCaravans = new Set();
-let hasOtherCaravan = false;
-const queue = [h];
-visited.add(idx);
-while (queue.length > 0) {
-const curr = queue.shift();
-region.push(curr);
-const neigh = getNeighbors(curr);
-neigh.forEach(n => {
-const nIdx = hexes.indexOf(n);
-if (n.piece !== null) {
-borderingCaravans.add(`${n.piece.player}-${n.piece.color}`);
-} else if (!visited.has(nIdx)) {
-visited.add(nIdx);
-queue.push(n);
-}
-});
-}
-if (borderingCaravans.size === 1) {
-const onlyCaravan = Array.from(borderingCaravans)[0];
-const owner = parseInt(onlyCaravan.split('-')[0], 10);
-// Contar solo hexágonos vacíos (sin oasis)
-const emptyCount = region.filter(cell => cell.terrain !== 'OASIS').length;
-breakdown[owner].enclosed += emptyCount;
-}
 }
 });
 scores[1] = breakdown[1].board + breakdown[1].longest + breakdown[1].enclosed;
@@ -784,7 +774,7 @@ const scaleY = canvas.height / (10 * 1.5 * HEX_RADIUS);
 const radius = HEX_RADIUS * Math.min(scaleX, scaleY) * 0.94;
 const centerX = canvas.width / 2;
 const centerY = canvas.height / 2;
-hexes.forEach((h, idx) => {
+hexes.forEach(h => {
 const pos = hexToPixel(h.q, h.r, radius);
 const cx = centerX + pos.x;
 const cy = centerY + pos.y;
@@ -792,11 +782,11 @@ h._screenX = cx;
 h._screenY = cy;
 h._radius = radius;
 const valid = isValidMove(h);
-const isEnclosed = enclosedBlockedHexes.has(idx);
-drawHex(cx, cy, radius, h, valid, isEnclosed);
+const ownerInfo = enclosedOwnerByHex[h.idx];
+drawHex(cx, cy, radius, h, valid, ownerInfo);
 });
 }
-function drawHex(cx, cy, r, h, isValid, isEnclosed) {
+function drawHex(cx, cy, r, h, isValid, ownerInfo) {
 ctx.beginPath();
 for (let i = 0; i < 6; i++) {
 const angle = Math.PI / 180 * (60 * i - 30);
@@ -806,7 +796,7 @@ if (i === 0) ctx.moveTo(x, y);
 else ctx.lineTo(x, y);
 }
 ctx.closePath();
-ctx.fillStyle = h.terrain === 'OASIS' ? '#6ab04c' : (isEnclosed ? '#dfc084' : '#f1d399');
+ctx.fillStyle = h.terrain === 'OASIS' ? '#6ab04c' : (ownerInfo ? '#d7b575' : '#f1d399');
 ctx.fill();
 ctx.lineWidth = isValid ? 2.5 : 1.2;
 ctx.strokeStyle = isValid ? '#ffffff' : '#b89456';
@@ -814,6 +804,15 @@ ctx.stroke();
 if (isValid) {
 ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
 ctx.fill();
+}
+// Indicador visual inmediato cuando un hexágono vacío queda cercado (+1)
+if (ownerInfo && h.piece === null && h.terrain !== 'OASIS') {
+const cObj = COLORS.find(c => c.id === ownerInfo.color);
+ctx.fillStyle = cObj ? cObj.hex : '#5c3d24';
+ctx.font = `bold ${Math.round(r * 0.45)}px sans-serif`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(`+1 (J${ownerInfo.player})`, cx, cy);
 }
 if (h.terrain.startsWith('WATER_')) {
 const pts = h.terrain.split('_')[1];
