@@ -8,209 +8,199 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Through the Desert - Edición Oficial 2J / IA</title>
 <style>
-  :root {
-    --bg: #f4e4c1;
-    --panel: #3b2818;
-    --text: #fdf6e7;
-    --accent: #e08e45;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background-color: var(--bg);
-    color: var(--text);
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    overflow: hidden;
-  }
-  header {
-    background: var(--panel);
-    padding: 6px 10px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    z-index: 10;
-  }
-  .player-box {
-    display: flex;
-    flex-direction: column;
-    padding: 4px 10px;
-    border-radius: 8px;
-    border: 2px solid transparent;
-    transition: all 0.2s;
-    min-width: 85px;
-  }
-  .player-box.active {
-    border-color: #ffd166;
-    background: rgba(255, 209, 102, 0.15);
-  }
-  .p-name { font-size: 0.8rem; font-weight: bold; }
-  .p-score { font-size: 1.15rem; font-weight: 800; color: #ffd166; }
-
-  #status-bar {
-    background: #5c3d24;
-    text-align: center;
-    padding: 5px;
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  #board-container {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    overflow: hidden;
-    background: radial-gradient(circle, #f7e9cc 0%, #e3c896 100%);
-  }
-  canvas {
-    max-width: 100%;
-    max-height: 100%;
-    touch-action: manipulation;
-  }
-
-  footer {
-    background: var(--panel);
-    padding: 8px 10px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    z-index: 10;
-  }
-  .controls-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 5px;
-  }
-  .color-btn {
-    flex: 1;
-    height: 42px;
-    border-radius: 10px;
-    border: 3px solid transparent;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 0.72rem;
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-    cursor: pointer;
-    transition: transform 0.1s;
-  }
-  .color-btn.selected {
-    border-color: #ffffff;
-    transform: scale(1.06);
-    box-shadow: 0 0 10px rgba(255,255,255,0.6);
-  }
-  .color-btn:disabled {
-    opacity: 0.35;
-    transform: none;
-  }
-  .action-btn {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-weight: bold;
-    font-size: 0.8rem;
-    cursor: pointer;
-    flex: 1;
-  }
-  .action-btn.secondary { background: #6c584c; }
-  .action-btn.undo { background: #b5651d; }
-  .action-btn:disabled { opacity: 0.4; cursor: default; }
-
-  #modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.82);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    padding: 18px;
-    z-index: 100;
-  }
-  .modal-content {
-    background: var(--panel);
-    padding: 20px;
-    border-radius: 14px;
-    max-width: 400px;
-    width: 100%;
-    text-align: center;
-    border: 2px solid #ffd166;
-    line-height: 1.45;
-  }
-  .modal-content h2 { color: #ffd166; margin-bottom: 12px; }
-  .score-table { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 0.9rem; }
-  .score-table td, .score-table th { padding: 6px; border-bottom: 1px solid rgba(255,255,255,0.15); }
-  .mode-btn {
-    display: block;
-    width: 100%;
-    padding: 12px;
-    margin: 10px 0;
-    border-radius: 10px;
-    border: none;
-    font-size: 1rem;
-    font-weight: bold;
-    color: #fff;
-    background: var(--accent);
-    cursor: pointer;
-  }
-  .mode-btn.alt { background: #2a9d8f; }
+:root {
+--bg: #f4e4c1;
+--panel: #3b2818;
+--text: #fdf6e7;
+--accent: #e08e45;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+body {
+font-family: system-ui, -apple-system, sans-serif;
+background-color: var(--bg);
+color: var(--text);
+display: flex;
+flex-direction: column;
+height: 100dvh;
+overflow: hidden;
+}
+header {
+background: var(--panel);
+padding: 6px 10px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+z-index: 10;
+}
+.player-box {
+display: flex;
+flex-direction: column;
+padding: 4px 10px;
+border-radius: 8px;
+border: 2px solid transparent;
+transition: all 0.2s;
+min-width: 85px;
+}
+.player-box.active {
+border-color: #ffd166;
+background: rgba(255, 209, 102, 0.15);
+}
+.p-name { font-size: 0.8rem; font-weight: bold; }
+.p-score { font-size: 1.15rem; font-weight: 800; color: #ffd166; }
+#status-bar {
+background: #5c3d24;
+text-align: center;
+padding: 5px;
+font-size: 0.85rem;
+font-weight: 600;
+}
+#board-container {
+flex: 1;
+display: flex;
+justify-content: center;
+align-items: center;
+position: relative;
+overflow: hidden;
+background: radial-gradient(circle, #f7e9cc 0%, #e3c896 100%);
+}
+canvas {
+max-width: 100%;
+max-height: 100%;
+touch-action: manipulation;
+}
+footer {
+background: var(--panel);
+padding: 8px 10px 12px;
+display: flex;
+flex-direction: column;
+gap: 7px;
+z-index: 10;
+}
+.controls-row {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 5px;
+}
+.color-btn {
+flex: 1;
+height: 42px;
+border-radius: 10px;
+border: 3px solid transparent;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+font-weight: bold;
+font-size: 0.72rem;
+color: #fff;
+text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+cursor: pointer;
+transition: transform 0.1s;
+}
+.color-btn.selected {
+border-color: #ffffff;
+transform: scale(1.06);
+box-shadow: 0 0 10px rgba(255,255,255,0.6);
+}
+.color-btn:disabled {
+opacity: 0.35;
+transform: none;
+}
+.action-btn {
+background: var(--accent);
+color: #fff;
+border: none;
+padding: 8px 10px;
+border-radius: 8px;
+font-weight: bold;
+font-size: 0.8rem;
+cursor: pointer;
+flex: 1;
+}
+.action-btn.secondary { background: #6c584c; }
+.action-btn.undo { background: #b5651d; }
+.action-btn:disabled { opacity: 0.4; cursor: default; }
+#modal {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.82);
+display: none;
+justify-content: center;
+align-items: center;
+padding: 18px;
+z-index: 100;
+}
+.modal-content {
+background: var(--panel);
+padding: 20px;
+border-radius: 14px;
+max-width: 400px;
+width: 100%;
+text-align: center;
+border: 2px solid #ffd166;
+line-height: 1.45;
+}
+.modal-content h2 { color: #ffd166; margin-bottom: 12px; }
+.score-table { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 0.9rem; }
+.score-table td, .score-table th { padding: 6px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+.mode-btn {
+display: block;
+width: 100%;
+padding: 12px;
+margin: 10px 0;
+border-radius: 10px;
+border: none;
+font-size: 1rem;
+font-weight: bold;
+color: #fff;
+background: var(--accent);
+cursor: pointer;
+}
+.mode-btn.alt { background: #2a9d8f; }
 </style>
 </head>
 <body>
-
 <header>
-  <div id="p1-box" class="player-box active">
-    <span class="p-name">Jugador 1</span>
-    <span id="p1-score" class="p-score">0 pts</span>
-  </div>
-  <div style="text-align:center;">
-    <div style="font-size:0.7rem; opacity:0.8;">Reserva</div>
-    <div id="camel-pool" style="font-weight:bold; font-size:0.9rem;">-</div>
-  </div>
-  <div id="p2-box" class="player-box" style="text-align:right;">
-    <span class="p-name" id="p2-label">Jugador 2</span>
-    <span id="p2-score" class="p-score">0 pts</span>
-  </div>
+<div id="p1-box" class="player-box active">
+<span class="p-name">Jugador 1</span>
+<span id="p1-score" class="p-score">0 pts</span>
+</div>
+<div style="text-align:center;">
+<div style="font-size:0.7rem; opacity:0.8;">Reserva</div>
+<div id="camel-pool" style="font-weight:bold; font-size:0.9rem;">-</div>
+</div>
+<div id="p2-box" class="player-box" style="text-align:right;">
+<span class="p-name" id="p2-label">Jugador 2</span>
+<span id="p2-score" class="p-score">0 pts</span>
+</div>
 </header>
-
 <div id="status-bar">Elige modo de juego</div>
-
 <div id="board-container">
-  <canvas id="gameCanvas"></canvas>
+<canvas id="gameCanvas"></canvas>
 </div>
-
 <footer>
-  <div class="controls-row" id="color-selector"></div>
-  <div class="controls-row">
-    <button class="action-btn undo" id="undo-btn" onclick="undoMove()" disabled>↩ Deshacer</button>
-    <button class="action-btn secondary" id="pass-btn" onclick="endTurnEarly()" style="display:none;">Terminar Turno</button>
-    <button class="action-btn secondary" onclick="showRules()">Reglas</button>
-    <button class="action-btn" onclick="openModeSelect()">Nueva</button>
-  </div>
-</footer>
-
-<div id="modal">
-  <div class="modal-content" id="modal-body"></div>
+<div class="controls-row" id="color-selector"></div>
+<div class="controls-row">
+<button class="action-btn undo" id="undo-btn" onclick="undoMove()" disabled>↩ Deshacer</button>
+<button class="action-btn secondary" id="pass-btn" onclick="endTurnEarly()" style="display:none;">Terminar
+Turno</button>
+<button class="action-btn secondary" onclick="showRules()">Reglas</button>
+<button class="action-btn" onclick="openModeSelect()">Nueva</button>
 </div>
-
+</footer>
+<div id="modal">
+<div class="modal-content" id="modal-body"></div>
+</div>
 <script>
 const COLORS = [
-  { id: 'pink',   name: 'Rosa',     hex: '#e85d9e' },
-  { id: 'purple', name: 'Violeta',  hex: '#8338ec' },
-  { id: 'blue',   name: 'Azul',     hex: '#3a86ff' },
-  { id: 'yellow', name: 'Amarillo', hex: '#e09f1f' },
-  { id: 'green',  name: 'Verde',    hex: '#2a9d8f' }
+{ id: 'pink', name: 'Rosa', hex: '#e85d9e' },
+{ id: 'purple', name: 'Violeta', hex: '#8338ec' },
+{ id: 'blue', name: 'Azul', hex: '#3a86ff' },
+{ id: 'yellow', name: 'Amarillo', hex: '#e09f1f' },
+{ id: 'green', name: 'Verde', hex: '#2a9d8f' }
 ];
-
 const HEX_RADIUS = 22;
 let hexes = [];
 let selectedColor = 'pink';
@@ -223,126 +213,540 @@ let camelsPlacedThisTurn = 0;
 let scores = { 1: 0, 2: 0 };
 let camelPool = {};
 let historyStack = [];
-
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
-
-// Diseño fijo oficial de 2 jugadores (85 casillas: 5 Oasis, 33 Aguadas [11x1, 11x2, 11x3], 47 Desiertos)
 const OFFICIAL_2P_LAYOUT = [
-  { r: -4, qMin: -2, cells: ['D','W1','D','W2','D','O','D','W1','D'] },
-  { r: -3, qMin: -3, cells: ['W2','D','D','W3','D','D','W2','D','W3','D'] },
-  { r: -2, qMin: -3, cells: ['D','O','D','W1','D','W3','D','D','W1'] },
-  { r: -1, qMin: -4, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
-  { r:  0, qMin: -4, cells: ['D','W3','D','D','O','D','D','W1','D'] },
-  { r:  1, qMin: -5, cells: ['W2','D','W1','D','W3','D','D','W3','D','W2'] },
-  { r:  2, qMin: -5, cells: ['D','D','W3','D','W2','D','O','D','W1'] },
-  { r:  3, qMin: -6, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
-  { r:  4, qMin: -6, cells: ['D','W3','D','O','D','W1','D','W2','D'] }
+{ r: -4, qMin: -2, cells: ['D','W1','D','W2','D','O','D','W1','D'] },
+{ r: -3, qMin: -3, cells: ['W2','D','D','W3','D','D','W2','D','W3','D'] },
+{ r: -2, qMin: -3, cells: ['D','O','D','W1','D','W3','D','D','W1'] },
+{ r: -1, qMin: -4, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
+{ r: 0, qMin: -4, cells: ['D','W3','D','D','O','D','D','W1','D'] },
+{ r: 1, qMin: -5, cells: ['W2','D','W1','D','W3','D','D','W3','D','W2'] },
+{ r: 2, qMin: -5, cells: ['D','D','W3','D','W2','D','O','D','W1'] },
+{ r: 3, qMin: -6, cells: ['W1','D','W2','D','D','W1','D','W2','D','W3'] },
+{ r: 4, qMin: -6, cells: ['D','W3','D','O','D','W1','D','W2','D'] }
 ];
-
 function openModeSelect() {
-  document.getElementById('modal-body').innerHTML = `
-    <h2>Through the Desert</h2>
-    <p style="margin-bottom:14px; font-size:0.9rem;">Tablero Oficial de 2 Jugadores (85 casillas)</p>
-    <button class="mode-btn" onclick="startGame(true)">🤖 Jugar vs Computadora (IA)</button>
-    <button class="mode-btn alt" onclick="startGame(false)">👥 2 Jugadores (Mismo Celular)</button>
-  `;
-  document.getElementById('modal').style.display = 'flex';
+document.getElementById('modal-body').innerHTML = `
+<h2>Through the Desert</h2>
+<p style="margin-bottom:14px; font-size:0.9rem;">Tablero Oficial de 2 Jugadores (85 casillas)</p>
+<button class="mode-btn" onclick="startGame(true)">🤖 Jugar vs Computadora (IA)</button>
+<button class="mode-btn alt" onclick="startGame(false)">👥 2 Jugadores (Mismo Celular)</button>
+`;
+document.getElementById('modal').style.display = 'flex';
 }
-
 function startGame(againstAI) {
-  vsAI = againstAI;
-  aiThinking = false;
-  document.getElementById('p2-label').innerText = vsAI ? 'IA (Bot)' : 'Jugador 2';
-  document.getElementById('modal').style.display = 'none';
-
-  scores = { 1: 0, 2: 0 };
-  currentPlayer = 1;
-  phase = 'LEADERS';
-  leadersPlaced = { 1: [], 2: [] };
-  camelsPlacedThisTurn = 0;
-  selectedColor = COLORS[0].id;
-  historyStack = [];
-
-  // 24 camellos por color en 2J (1 líder + 23 camellos de reserva)
-  COLORS.forEach(c => camelPool[c.id] = 23);
-
-  buildOfficialBoard();
-  buildColorButtons();
-  updateUI();
-  resizeCanvas();
+vsAI = againstAI;
+aiThinking = false;
+document.getElementById('p2-label').innerText = vsAI ? 'IA (Bot)' : 'Jugador 2';
+document.getElementById('modal').style.display = 'none';
+scores = { 1: 0, 2: 0 };
+currentPlayer = 1;
+phase = 'LEADERS';
+leadersPlaced = { 1: [], 2: [] };
+camelsPlacedThisTurn = 0;
+selectedColor = COLORS[0].id;
+historyStack = [];
+COLORS.forEach(c => camelPool[c.id] = 23);
+buildOfficialBoard();
+buildColorButtons();
+updateUI();
+resizeCanvas();
 }
-
 function buildOfficialBoard() {
-  hexes = [];
-  const mapCode = {
-    'D': 'DESERT',
-    'O': 'OASIS',
-    'W1': 'WATER_1',
-    'W2': 'WATER_2',
-    'W3': 'WATER_3'
-  };
-  OFFICIAL_2P_LAYOUT.forEach(row => {
-    row.cells.forEach((code, idx) => {
-      hexes.push({
-        q: row.qMin + idx,
-        r: row.r,
-        terrain: mapCode[code],
-        piece: null
-      });
-    });
-  });
+hexes = [];
+const mapCode = {
+'D': 'DESERT',
+'O': 'OASIS',
+'W1': 'WATER_1',
+'W2': 'WATER_2',
+'W3': 'WATER_3'
+};
+OFFICIAL_2P_LAYOUT.forEach(row => {
+row.cells.forEach((code, idx) => {
+hexes.push({
+q: row.qMin + idx,
+r: row.r,
+terrain: mapCode[code],
+piece: null
+});
+});
+});
 }
-
 function getNeighbors(h) {
-  const dirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
-  return dirs.map(([dq, dr]) => hexes.find(x => x.q === h.q + dq && x.r === h.r + dr)).filter(Boolean);
+const dirs = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+return dirs.map(([dq, dr]) => hexes.find(x => x.q === h.q + dq && x.r === h.r + dr)).filter(Boolean);
 }
-
 function saveState() {
-  historyStack.push({
-    hexes: hexes.map(h => ({ q: h.q, r: h.r, terrain: h.terrain, piece: h.piece ? { ...h.piece } : null })),
-    selectedColor,
-    currentPlayer,
-    phase,
-    leadersPlaced: { 1: [...leadersPlaced[1]], 2: [...leadersPlaced[2]] },
-    camelsPlacedThisTurn,
-    scores: { ...scores },
-    camelPool: { ...camelPool }
-  });
-  if (historyStack.length > 40) historyStack.shift();
+historyStack.push({
+hexes: hexes.map(h => ({ q: h.q, r: h.r, terrain: h.terrain, piece: h.piece ? { ...h.piece } : null })),
+selectedColor,
+currentPlayer,
+phase,
+leadersPlaced: { 1: [...leadersPlaced[1]], 2: [...leadersPlaced[2]] },
+camelsPlacedThisTurn,
+scores: { ...scores },
+camelPool: { ...camelPool }
+});
+if (historyStack.length > 40) historyStack.shift();
 }
-
 function undoMove() {
-  if (historyStack.length === 0 || aiThinking || phase === 'GAMEOVER') return;
-  let prev = historyStack.pop();
-  // Si jugamos contra IA y el estado anterior pertenecía a la IA, retroceder hasta el turno del humano
-  while (vsAI && prev && prev.currentPlayer === 2 && historyStack.length > 0) {
-    prev = historyStack.pop();
-  }
-  if (!prev) return;
-
-  prev.hexes.forEach((savedH, i) => {
-    hexes[i].terrain = savedH.terrain;
-    hexes[i].piece = savedH.piece;
-  });
-  selectedColor = prev.selectedColor;
-  currentPlayer = prev.currentPlayer;
-  phase = prev.phase;
-  leadersPlaced = prev.leadersPlaced;
-  camelsPlacedThisTurn = prev.camelsPlacedThisTurn;
-  scores = prev.scores;
-  camelPool = prev.camelPool;
-
-  updateUI();
-  drawBoard();
+if (historyStack.length === 0 || aiThinking || phase === 'GAMEOVER') return;
+let prev = historyStack.pop();
+while (vsAI && prev && prev.currentPlayer === 2 && historyStack.length > 0) {
+prev = historyStack.pop();
 }
-
+if (!prev) return;
+prev.hexes.forEach((savedH, i) => {
+hexes[i].terrain = savedH.terrain;
+hexes[i].piece = savedH.piece;
+});
+selectedColor = prev.selectedColor;
+currentPlayer = prev.currentPlayer;
+phase = prev.phase;
+leadersPlaced = prev.leadersPlaced;
+camelsPlacedThisTurn = prev.camelsPlacedThisTurn;
+scores = prev.scores;
+camelPool = prev.camelPool;
+updateUI();
+drawBoard();
+}
 function buildColorButtons() {
-  const container = document.getElementById('color-selector');
-  container.innerHTML = '';
-  COLORS.forEach(c => {
-    const btn = document.createElement('button');
-    btn.className = 'color-btn' + (selectedColor === c.id ? ' selected' : '');
-    btn.style.backgroundColor = c.hex;
-    btn.id = 'btn-' + c.id;
+const container = document.getElementById('color-selector');
+container.innerHTML = '';
+COLORS.forEach(c => {
+const btn = document.createElement('button');
+btn.className = 'color-btn' + (selectedColor === c.id ? ' selected' : '');
+btn.style.backgroundColor = c.hex;
+btn.id = 'btn-' + c.id;
+btn.innerHTML = `<span>${c.name}</span><span id="cnt-${c.id}">${camelPool[c.id]}</span>`;
+btn.onclick = () => {
+if (aiThinking) return;
+selectedColor = c.id;
+updateUI();
+drawBoard();
+};
+container.appendChild(btn);
+});
+}
+function updateUI() {
+document.getElementById('p1-score').innerText = scores[1] + ' pts';
+document.getElementById('p2-score').innerText = scores[2] + ' pts';
+document.getElementById('p1-box').classList.toggle('active', currentPlayer === 1 && phase !== 'GAMEOVER');
+document.getElementById('p2-box').classList.toggle('active', currentPlayer === 2 && phase !== 'GAMEOVER');
+const totalCamels = Object.values(camelPool).reduce((a, b) => a + b, 0);
+document.getElementById('camel-pool').innerText = totalCamels + ' camellos';
+document.getElementById('undo-btn').disabled = historyStack.length === 0 || aiThinking || phase === 'GAMEOVER';
+COLORS.forEach(c => {
+const btn = document.getElementById('btn-' + c.id);
+const cnt = document.getElementById('cnt-' + c.id);
+if (!btn) return;
+btn.classList.toggle('selected', selectedColor === c.id);
+cnt.innerText = phase === 'LEADERS'
+? (leadersPlaced[currentPlayer].includes(c.id) ? 'Listo' : 'Líder')
+: camelPool[c.id];
+if (aiThinking || phase === 'GAMEOVER') {
+btn.disabled = true;
+} else if (phase === 'LEADERS') {
+btn.disabled = leadersPlaced[currentPlayer].includes(c.id);
+} else {
+btn.disabled = camelPool[c.id] <= 0;
+}
+});
+const status = document.getElementById('status-bar');
+const passBtn = document.getElementById('pass-btn');
+const p2Name = vsAI ? 'IA' : 'Jugador 2';
+passBtn.style.display = (!aiThinking && phase === 'CAMELS' && camelsPlacedThisTurn === 1) ? 'inline-block' :
+'none';
+if (aiThinking) {
+status.innerText = '🤖 La IA está pensando su jugada...';
+} else if (phase === 'LEADERS') {
+const name = currentPlayer === 1 ? 'Jugador 1' : p2Name;
+status.innerText = `Fase Líderes: ${name} coloca líder (${leadersPlaced[currentPlayer].length}/5)`;
+} else if (phase === 'CAMELS') {
+const name = currentPlayer === 1 ? 'Jugador 1' : p2Name;
+status.innerText = `Turno ${name}: Coloca camello ${camelsPlacedThisTurn + 1} de 2`;
+} else {
+status.innerText = '¡Partida Finalizada!';
+}
+}
+function isValidMoveFor(h, player, color) {
+if (h.piece !== null) return false;
+if (phase === 'LEADERS') {
+if (h.terrain !== 'DESERT') return false;
+if (leadersPlaced[player].includes(color)) return false;
+const neighbors = getNeighbors(h);
+if (neighbors.some(n => n.piece && n.piece.type === 'LEADER' && n.piece.color === color)) {
+return false;
+}
+return true;
+}
+if (phase === 'CAMELS') {
+if (camelPool[color] <= 0) return false;
+const neighbors = getNeighbors(h);
+const connectsToOwn = neighbors.some(n => n.piece && n.piece.player === player && n.piece.color === color);
+if (!connectsToOwn) return false;
+const touchesEnemySameColor = neighbors.some(n => n.piece && n.piece.player !== player && n.piece.color ===
+color);
+if (touchesEnemySameColor) return false;
+return true;
+}
+return false;
+}
+function isValidMove(h) {
+if (aiThinking) return false;
+return isValidMoveFor(h, currentPlayer, selectedColor);
+}
+function handleHexClick(h) {
+if (phase === 'GAMEOVER' || aiThinking) return;
+if (!isValidMove(h)) return;
+executeMove(h, currentPlayer, selectedColor);
+}
+function executeMove(h, player, color) {
+saveState();
+if (phase === 'LEADERS') {
+h.piece = { type: 'LEADER', color: color, player: player };
+leadersPlaced[player].push(color);
+currentPlayer = currentPlayer === 1 ? 2 : 1;
+const nextColor = COLORS.find(c => !leadersPlaced[currentPlayer].includes(c.id));
+if (nextColor) selectedColor = nextColor.id;
+if (leadersPlaced[1].length === 5 && leadersPlaced[2].length === 5) {
+phase = 'CAMELS';
+currentPlayer = 1;
+selectedColor = COLORS[0].id;
+}
+} else if (phase === 'CAMELS') {
+h.piece = { type: 'CAMEL', color: color, player: player };
+camelPool[color]--;
+if (h.terrain === 'WATER_1') { scores[player] += 1; h.terrain = 'DESERT'; }
+if (h.terrain === 'WATER_2') { scores[player] += 2; h.terrain = 'DESERT'; }
+if (h.terrain === 'WATER_3') { scores[player] += 3; h.terrain = 'DESERT'; }
+const neighbors = getNeighbors(h);
+neighbors.forEach(n => {
+if (n.terrain === 'OASIS') {
+scores[player] += 5;
+}
+});
+camelsPlacedThisTurn++;
+if (Object.values(camelPool).some(count => count === 0)) {
+finishGame();
+return;
+}
+const hasAnyValidMove = COLORS.some(c => hexes.some(cell => isValidMoveFor(cell, currentPlayer, c.id)));
+if (camelsPlacedThisTurn >= 2 || !hasAnyValidMove) {
+camelsPlacedThisTurn = 0;
+currentPlayer = currentPlayer === 1 ? 2 : 1;
+}
+}
+updateUI();
+drawBoard();
+if (vsAI && currentPlayer === 2 && phase !== 'GAMEOVER') {
+aiThinking = true;
+updateUI();
+setTimeout(playAITurn, 450);
+}
+}
+function playAITurn() {
+if (phase === 'GAMEOVER' || currentPlayer !== 2) {
+aiThinking = false;
+updateUI();
+return;
+}
+if (phase === 'LEADERS') {
+const availableColors = COLORS.filter(c => !leadersPlaced[2].includes(c.id));
+let bestMove = null;
+let bestScore = -Infinity;
+availableColors.forEach(c => {
+hexes.forEach(h => {
+if (isValidMoveFor(h, 2, c.id)) {
+let val = Math.random() * 1.5;
+const neighbors = getNeighbors(h);
+neighbors.forEach(n => {
+if (n.terrain === 'OASIS') val += 6;
+if (n.terrain === 'WATER_3') val += 4.5;
+if (n.terrain === 'WATER_2') val += 3;
+if (n.terrain === 'WATER_1') val += 1.5;
+});
+val += neighbors.length * 0.5;
+if (val > bestScore) {
+bestScore = val;
+bestMove = { hex: h, color: c.id };
+}
+}
+});
+});
+aiThinking = false;
+if (bestMove) {
+selectedColor = bestMove.color;
+executeMove(bestMove.hex, 2, bestMove.color);
+}
+} else if (phase === 'CAMELS') {
+let bestMove = null;
+let bestScore = -Infinity;
+COLORS.forEach(c => {
+if (camelPool[c.id] <= 0) return;
+hexes.forEach(h => {
+if (isValidMoveFor(h, 2, c.id)) {
+let val = Math.random() * 1.2;
+if (h.terrain === 'WATER_3') val += 7;
+if (h.terrain === 'WATER_2') val += 4.5;
+if (h.terrain === 'WATER_1') val += 2.5;
+const neighbors = getNeighbors(h);
+neighbors.forEach(n => {
+if (n.terrain === 'OASIS') val += 8;
+if (n.piece === null) {
+getNeighbors(n).forEach(nn => {
+if (nn.terrain === 'OASIS') val += 1.8;
+if (nn.terrain && nn.terrain.startsWith('WATER_')) val += 1.2;
+});
+}
+if (n.piece && n.piece.player === 1) val += 1.5;
+});
+const mySize = getLargestCaravanSize(2, c.id);
+const oppSize = getLargestCaravanSize(1, c.id);
+if (Math.abs(mySize - oppSize) <= 2) val += 2.0;
+if (val > bestScore) {
+bestScore = val;
+bestMove = { hex: h, color: c.id };
+}
+}
+});
+});
+aiThinking = false;
+if (bestMove) {
+selectedColor = bestMove.color;
+executeMove(bestMove.hex, 2, bestMove.color);
+} else {
+camelsPlacedThisTurn = 0;
+currentPlayer = 1;
+updateUI();
+drawBoard();
+}
+}
+}
+function endTurnEarly() {
+if (!aiThinking && phase === 'CAMELS' && camelsPlacedThisTurn === 1) {
+saveState();
+camelsPlacedThisTurn = 0;
+currentPlayer = currentPlayer === 1 ? 2 : 1;
+updateUI();
+drawBoard();
+if (vsAI && currentPlayer === 2) {
+aiThinking = true;
+updateUI();
+setTimeout(playAITurn, 450);
+}
+}
+}
+function finishGame() {
+phase = 'GAMEOVER';
+aiThinking = false;
+let breakdown = {
+1: { board: scores[1], longest: 0, enclosed: 0 },
+2: { board: scores[2], longest: 0, enclosed: 0 }
+};
+COLORS.forEach(c => {
+const size1 = getLargestCaravanSize(1, c.id);
+const size2 = getLargestCaravanSize(2, c.id);
+if (size1 > size2 && size1 > 1) breakdown[1].longest += 10;
+else if (size2 > size1 && size2 > 1) breakdown[2].longest += 10;
+else if (size1 === size2 && size1 > 1) {
+breakdown[1].longest += 5;
+breakdown[2].longest += 5;
+}
+});
+const visited = new Set();
+hexes.forEach((h, idx) => {
+if (h.piece === null && !visited.has(idx)) {
+const region = [];
+const borderingPlayers = new Set();
+let touchesEdge = false;
+const queue = [h];
+visited.add(idx);
+while (queue.length > 0) {
+const curr = queue.shift();
+region.push(curr);
+const neigh = getNeighbors(curr);
+if (neigh.length < 6) touchesEdge = true;
+neigh.forEach(n => {
+const nIdx = hexes.indexOf(n);
+if (n.piece !== null) {
+borderingPlayers.add(n.piece.player);
+} else if (!visited.has(nIdx)) {
+visited.add(nIdx);
+queue.push(n);
+}
+});
+}
+if (!touchesEdge && borderingPlayers.size === 1) {
+const owner = [...borderingPlayers][0];
+breakdown[owner].enclosed += region.length;
+}
+}
+});
+scores[1] = breakdown[1].board + breakdown[1].longest + breakdown[1].enclosed;
+scores[2] = breakdown[2].board + breakdown[2].longest + breakdown[2].enclosed;
+updateUI();
+drawBoard();
+const p2Label = vsAI ? 'IA' : 'J2';
+const winner = scores[1] > scores[2]
+? '¡Gana el Jugador 1!'
+: (scores[2] > scores[1] ? `¡Gana ${vsAI ? 'la IA' : 'el Jugador 2'}!` : '¡Empate!');
+document.getElementById('modal-body').innerHTML = `
+<h2>${winner}</h2>
+<table class="score-table">
+<tr><th>Concepto</th><th>J1</th><th>${p2Label}</th></tr>
+<tr><td>Aguadas y Oasis</td><td>${breakdown[1].board}</td><td>${breakdown[2].board}</td></tr>
+<tr><td>Caravanas + Largas</td><td>${breakdown[1].longest}</td><td>${breakdown[2].longest}</td></tr>
+<tr><td>Zonas Encerradas</td><td>${breakdown[1].enclosed}</td><td>${breakdown[2].enclosed}</td></tr>
+<tr><th>TOTAL</th><th>${scores[1]}</th><th>${scores[2]}</th></tr>
+</table>
+<button class="mode-btn" onclick="openModeSelect()">Jugar de Nuevo</button>
+`;
+document.getElementById('modal').style.display = 'flex';
+}
+function getLargestCaravanSize(player, colorId) {
+const visited = new Set();
+let maxSize = 0;
+hexes.forEach((h, idx) => {
+if (h.piece && h.piece.player === player && h.piece.color === colorId && !visited.has(idx)) {
+let size = 0;
+const queue = [h];
+visited.add(idx);
+while (queue.length > 0) {
+const curr = queue.shift();
+size++;
+getNeighbors(curr).forEach(n => {
+const nIdx = hexes.indexOf(n);
+if (n.piece && n.piece.player === player && n.piece.color === colorId && !visited.has(nIdx)) {
+visited.add(nIdx);
+queue.push(n);
+}
+});
+}
+if (size > maxSize) maxSize = size;
+}
+});
+return maxSize;
+}
+function resizeCanvas() {
+const container = document.getElementById('board-container');
+canvas.width = container.clientWidth;
+canvas.height = container.clientHeight;
+drawBoard();
+}
+function hexToPixel(q, r, radius) {
+const x = radius * (Math.sqrt(3) * q + Math.sqrt(3)/2 * r);
+const y = radius * (3/2 * r);
+return { x, y };
+}
+function drawBoard() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+const scaleX = canvas.width / (11 * Math.sqrt(3) * HEX_RADIUS);
+const scaleY = canvas.height / (10 * 1.5 * HEX_RADIUS);
+const radius = HEX_RADIUS * Math.min(scaleX, scaleY) * 0.94;
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+hexes.forEach(h => {
+const pos = hexToPixel(h.q, h.r, radius);
+const cx = centerX + pos.x;
+const cy = centerY + pos.y;
+h._screenX = cx;
+h._screenY = cy;
+h._radius = radius;
+const valid = isValidMove(h);
+drawHex(cx, cy, radius, h, valid);
+});
+}
+function drawHex(cx, cy, r, h, isValid) {
+ctx.beginPath();
+for (let i = 0; i < 6; i++) {
+const angle = Math.PI / 180 * (60 * i - 30);
+const x = cx + r * Math.cos(angle);
+const y = cy + r * Math.sin(angle);
+if (i === 0) ctx.moveTo(x, y);
+else ctx.lineTo(x, y);
+}
+ctx.closePath();
+ctx.fillStyle = h.terrain === 'OASIS' ? '#6ab04c' : '#f1d399';
+ctx.fill();
+ctx.lineWidth = isValid ? 2.5 : 1.2;
+ctx.strokeStyle = isValid ? '#ffffff' : '#b89456';
+ctx.stroke();
+if (isValid) {
+ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+ctx.fill();
+}
+if (h.terrain.startsWith('WATER_')) {
+const pts = h.terrain.split('_')[1];
+ctx.fillStyle = '#0096c7';
+ctx.beginPath();
+ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.font = `bold ${Math.round(r * 0.55)}px sans-serif`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText(pts, cx, cy);
+} else if (h.terrain === 'OASIS') {
+ctx.fillStyle = '#2d6a4f';
+ctx.font = `bold ${Math.round(r * 0.52)}px sans-serif`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('🌴', cx, cy);
+}
+if (h.piece) {
+const colorObj = COLORS.find(c => c.id === h.piece.color);
+ctx.fillStyle = colorObj.hex;
+ctx.beginPath();
+ctx.arc(cx, cy, r * 0.65, 0, Math.PI * 2);
+ctx.fill();
+ctx.lineWidth = 3;
+ctx.strokeStyle = h.piece.player === 1 ? '#ffffff' : '#1a1a1a';
+ctx.stroke();
+ctx.fillStyle = h.piece.player === 1 ? '#ffffff' : '#111111';
+ctx.font = `bold ${Math.round(r * 0.44)}px sans-serif`;
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+const tag = h.piece.player === 1 ? '1' : (vsAI ? 'IA' : '2');
+const label = h.piece.type === 'LEADER' ? `👑${tag}` : (vsAI && h.piece.player === 2 ? 'IA' : `J${tag}`);
+ctx.fillText(label, cx, cy);
+}
+}
+canvas.addEventListener('pointerdown', (e) => {
+const rect = canvas.getBoundingClientRect();
+const x = e.clientX - rect.left;
+const y = e.clientY - rect.top;
+let closest = null;
+let minDist = Infinity;
+hexes.forEach(h => {
+const d = Math.hypot(x - h._screenX, y - h._screenY);
+if (d < h._radius * 0.92 && d < minDist) {
+minDist = d;
+closest = h;
+}
+});
+if (closest) handleHexClick(closest);
+});
+function showRules() {
+document.getElementById('modal-body').innerHTML = `
+<h2>Reglas Rápidas (2J)</h2>
+<div style="text-align:left; font-size:0.88rem;">
+<p><b>1. Líderes:</b> Cada jugador coloca sus 5 líderes (👑) en desierto vacío.</p><br>
+<p><b>2. Turnos:</b> Coloca <b>2 camellos</b> por turno conectados a tus caravanas del mismo color.</p><br>
+<p><b>3. Bloqueo:</b> Tus caravanas nunca pueden tocar las del rival del mismo color.</p><br>
+<p><b>4. Puntos:</b> Aguadas (1-3 pts), Oasis (+5 pts cada vez), Zonas encerradas (1 pt/casilla) y Caravana
+más larga de cada color (+10 pts).</p>
+</div>
+<button class="mode-btn" style="margin-top:14px;"
+onclick="document.getElementById('modal').style.display='none'">Entendido</button>
+`;
+document.getElementById('modal').style.display = 'flex';
+}
+window.addEventListener('resize', resizeCanvas);
+buildOfficialBoard();
+resizeCanvas();
+openModeSelect();
+</script>
+</body>
+</html>
