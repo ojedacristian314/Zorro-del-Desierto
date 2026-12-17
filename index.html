@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Through the Desert - Edición 2 Jugadores (190 Hexágonos)</title>
+<style>
+  :root {
+    --bg: #1e1812;
+    --panel: #2b2118;
+    --panel-border: #4a3828;
+    --sand: #e8cfa6;
+    --sand-stroke: #c4a474;
+    --oasis: #2e6f40;
+    --text: #f5ebd6;
+    --muted: #b8a68e;
+    --accent: #e09f3e;
+    --p1: #3b82f6;
+    --p2: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+
+  /* Pantalla de Inicio */
+  #start-screen {
+    position: fixed; inset: 0; background: rgba(20, 15, 10, 0.96); z-index: 100;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .start-card {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 14px;
+    max-width: 460px; width: 100%; padding: 24px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+  }
+  .start-card h1 { color: var(--accent); font-size: 1.6rem; margin-bottom: 6px; }
+  .start-card p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+  .option-group { text-align: left; margin-bottom: 16px; }
+  .option-group label { display: block; font-size: 0.85rem; color: var(--accent); font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice-btn {
+    background: #382b1f; border: 2px solid var(--panel-border); color: var(--text);
+    padding: 12px 10px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: 0.15s;
+  }
+  .choice-btn.active { border-color: var(--accent); background: #4d3a27; color: #fff; }
+  .start-btn {
+    width: 100%; background: var(--accent); color: #1a120b; border: none; padding: 14px;
+    border-radius: 10px; font-size: 1.05rem; font-weight: 800; cursor: pointer; margin-top: 8px;
+  }
+  .start-btn:active { transform: scale(0.98); }
+
+  /* Barra Superior */
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--panel-border);
+    padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .scores { display: flex; gap: 12px; align-items: center; }
+  .score-box {
+    padding: 6px 12px; border-radius: 8px; background: #1e160f; border: 2px solid transparent; font-size: 0.85rem;
+  }
+  .score-box.active-p1 { border-color: var(--p1); box-shadow: 0 0 10px rgba(59,130,246,0.3); }
+  .score-box.active-p2 { border-color: var(--p2); box-shadow: 0 0 10px rgba(239,68,68,0.3); }
+  .score-box strong { font-size: 1.05rem; }
+  .top-actions { display: flex; gap: 6px; }
+  .action-btn {
+    background: #3a2c20; color: var(--text); border: 1px solid var(--panel-border);
+    padding: 7px 11px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .action-btn.warn { background: #5c2626; border-color: #8a3838; }
+
+  /* Banner de estado y selector de color */
+  #status-bar {
+    background: #241b13; padding: 8px 14px; text-align: center; font-size: 0.9rem;
+    border-bottom: 1px solid var(--panel-border); display: flex; flex-direction: column; gap: 8px; align-items: center;
+  }
+  #status-text { font-weight: 600; color: #ffe6b8; }
+  #color-selector { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .color-pill {
+    display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 20px;
+    border: 2px solid transparent; background: #33261b; color: #fff; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+  }
+  .color-pill.selected { border-color: #fff; transform: scale(1.05); }
+  .color-pill.disabled { opacity: 0.35; cursor: not-allowed; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; border: 1px solid rgba(0,0,0,0.4); }
+
+  /* Contenedor SVG del tablero */
+  #board-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: auto;
+  }
+  svg#board { width: 100%; max-width: 1050px; height: auto; touch-action: manipulation; user-select: none; }
+  .hex-poly { transition: opacity 0.12s; cursor: pointer; }
+  .hex-poly:hover { opacity: 0.88; }
+  .hex-valid { stroke: #ffffff !important; stroke-width: 2.4px !important; }
+
+  /* Resumen final */
+  #end-modal {
+    display: none; position: fixed; inset: 0; background: rgba(15,10,5,0.92); z-index: 90;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .end-card {
+    background: var(--panel); border: 2px solid var(--accent); border-radius: 14px;
+    max-width: 440px; width: 100%; padding: 22px; text-align: center;
+  }
+  .end-card h2 { color: var(--accent); margin-bottom: 12px; }
+  .breakdown { text-align: left; background: #1e160f; padding: 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+
+<!-- PANTALLA DE INICIO -->
+<div id="start-screen">
+  <div class="start-card">
+    <h1>Through the Desert</h1>
+    <p class="sub">Edición 2 Jugadores · Tablero Exacto 190 Hexágonos (185 + 5 Oasis)</p>
+
+    <div class="option-group">
+      <label>1. Modo de Juego</label>
+      <div class="btn-row">
+        <button type="button" class="choice-btn active" id="mode-ai">1 Jugador vs IA</button>
+        <button type="button" class="choice-btn" id="mode-pvp">2 Jugadores Local</button>
+      </div>
+    </div>
+
+    <div class="option-group">
+      <label>2. Distribución del Tablero</label>
+      <div class="btn-row">
+        <button type="button" class="choice-btn active" id="map-exact">Captura BGA (Fijo)</button>
+        <button type="button" class="choice-btn" id="map-random">Pozos Aleatorios</button>
+      </div>
+    </div>
+
+    <div class="option-group" id="p1-first-group">
+      <label>3. Orden de Turno (VS IA)</label>
+      <div class="btn-row">
+        <button type="button" class="choice-btn active" id="turn-human">Empiezas Tú (J1)</button>
+        <button type="button" class="choice-btn" id="turn-ai">Empieza la IA (J1)</button>
+      </div>
+    </div>
+
+    <button type="button" class="start-btn" id="btn-start-game">COMENZAR PARTIDA</button>
+  </div>
+</div>
+
+<!-- INTERFAZ DE PARTIDA -->
+<header>
+  <div class="scores">
+    <div class="score-box active-p1" id="box-p1">
+      <span id="name-p1">Jugador 1</span>: <strong id="score-p1">0</strong> pts
+    </div>
+    <div class="score-box" id="box-p2">
+      <span id="name-p2">IA (J2)</span>: <strong id="score-p2">0</strong> pts
+    </div>
+  </div>
+  <div class="top-actions">
+    <button type="button" class="action-btn" id="btn-undo" disabled>↩ Deshacer</button>
+    <button type="button" class="action-btn" id="btn-restart">↻ Reiniciar</button>
+    <button type="button" class="action-btn warn" id="btn-menu">⚙ Menú</button>
+  </div>
+</header>
+
+<div id="status-bar">
+  <div id="status-text">Preparando tablero...</div>
+  <div id="color-selector"></div>
+</div>
+
+<div id="board-wrap">
+  <svg id="board" viewBox="0 0 980 650"></svg>
+</div>
+
+<!-- MODAL FIN DE PARTIDA -->
+<div id="end-modal">
+  <div class="end-card">
+    <h2 id="end-title">¡Fin de la Partida!</h2>
+    <div class="breakdown" id="end-breakdown"></div>
+    <button type="button" class="start-btn" id="btn-play-again">JUGAR DE NUEVO</button>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // --- CONFIGURACIÓN DE COLORES Y CONSTANTES OFICIALES DEVIR (2 JUGADORES) ---
+  const COLORS = [
+    { id: "pink",   name: "Rosa",     hex: "#ec4899", dark: "#9d174d" },
+    { id: "orange", name: "Naranja",  hex: "#f97316", dark: "#9a3412" },
+    { id: "yellow", name: "Amarillo", hex: "#eab308", dark: "#854d0e" },
+    { id: "purple", name: "Violeta",  hex: "#a855f7", dark: "#581c87" },
+    { id: "green",  name: "Verde",    hex: "#22c55e", dark: "#166534" }
+  ];
+  const CAMELS_PER_COLOR = 22; // Regla oficial 2 jugadores (110 camellos en total)
+
+  // --- ESTRUCTURA EXACTA DE 18 COLUMNAS = 190 HEXÁGONOS (185 CASILLAS + 5 OASIS) ---
+  // Columnas 1..18 con conteos verificados: 4, 7, 9, 11, 12, 13, 14, 11(6+5), 12(5+7), 11(4+7), 14, 14, 13, 13, 11, 11, 7, 3 = 190
+  const COL_SPECS = [
+    { c: 0,  rows: [5,6,7,8] },                                         // Col 1: 4
+    { c: 1,  rows: [4,5,6,7,8,9,10] },                                  // Col 2: 7
+    { c: 2,  rows: [3,4,5,6,7,8,9,10,11] },                             // Col 3: 9
+    { c: 3,  rows: [2,3,4,5,6,7,8,9,10,11,12] },                        // Col 4: 11
+    { c: 4,  rows: [1,2,3,4,5,6,7,8,9,10,11,12] },                      // Col 5: 12 (oasis en r=3)
+    { c: 5,  rows: [1,2,3,4,5,6,7,8,9,10,11,12,13] },                   // Col 6: 13
+    { c: 6,  rows: [0,1,2,3,4,5,6,7,8,9,10,11,12,13] },                 // Col 7: 14 (oasis en r=10)
+    { c: 7,  rows: [0,1,2,3,4,5,  9,10,11,12,13] },                     // Col 8: 11 (6 arriba + 5 abajo de roca)
+    { c: 8,  rows: [0,1,2,3,4,    8,9,10,11,12,13,14] },                // Col 9: 12 (5 arriba + 7 abajo de roca)
+    { c: 9,  rows: [0,1,2,3,      8,9,10,11,12,13,14] },                // Col 10: 11 (4 arriba + 7 abajo de roca)
+    { c: 10, rows: [0,1,2,3,4,5,6,7,8,9,10,11,12,13] },                 // Col 11: 14
+    { c: 11, rows: [0,1,2,3,4,5,6,7,8,9,10,11,12,13] },                 // Col 12: 14
+    { c: 12, rows: [1,2,3,4,5,6,7,8,9,10,11,12,13] },                   // Col 13: 13 (2 oasis en r=2 y r=11)
+    { c: 13, rows: [1,2,3,4,5,6,7,8,9,10,11,12,13] },                   // Col 14: 13 (oasis en r=6)
+    { c: 14, rows: [2,3,4,5,6,7,8,9,10,11,12] },                        // Col 15: 11
+    { c: 15, rows: [2,3,4,5,6,7,8,9,10,11,12] },                        // Col 16: 11
+    { c: 16, rows: [4,5,6,7,8,9,10] },                                  // Col 17: 7
+    { c: 17, rows: [5, 8, 9] }                                          // Col 18: 3 (1 arriba + 2 abajo)
+  ];
+
+  // Los 5 Oasis exactos con palmeras
+  const OASIS_COORDS = new Set(["4,3", "6,10", "12,2", "12,11", "13,6"]);
+
+  // Distribución fija de 33 pozos de agua (11 de 1pt, 11 de 2pts, 11 de 3pts) inspirada en la captura
+  const FIXED_HOLES = {
+    "1,6": 1, "2,4": 2, "2,9": 1, "3,3": 3, "3,7": 2, "3,11": 1,
+    "4,5": 2, "4,9": 3, "5,2": 1, "5,7": 3, "5,12": 2, "6,4": 2,
+    "6,8": 1, "7,1": 3, "7,5": 2, "7,11": 1, "8,3": 1, "8,9": 3,
+    "9,1": 2, "9,12": 2, "10,4": 3, "10,7": 3, "10,10": 1, "11,2": 2,
+    "11,6": 3, "11,12": 3, "12,5": 1, "12,8": 2, "13,3": 2, "13,9": 1,
+    "14,5": 3, "14,10": 2, "15,7": 1
+  };
+
+  // --- ESTADO DE CONFIGURACIÓN ---
+  let cfgMode = "ai";        // "ai" | "pvp"
+  let cfgMap = "exact";      // "exact" | "random"
+  let cfgHumanFirst = true;
+
+  // --- ESTADO DE LA PARTIDA ---
+  let hexMap = new Map();    // key "c,r" -> objeto hex
+  let currentPlayer = 1;     // 1 o 2
+  let phase = "leaders";     // "leaders" | "camels" | "ended"
+  let leadersPlaced = { 1: [], 2: [] }; // lista de colorId
+  let leaderPos = { 1: {}, 2: {} };     // player -> colorId -> hexKey
+  let camelsSupply = {};     // colorId -> restantes
+  let scores = { 1: 0, 2: 0 };
+  let claimedOases = { 1: {}, 2: {} };  // player -> colorId -> Set(oasisKey)
+  let selectedColor = "pink";
+  let camelsPlacedThisTurn = 0;
+  let maxCamelsThisTurn = 2;
+  let isFirstCamelTurnP1 = true;
+  let historyStack = [];
+  let aiTimer = null;
+
+  // --- CONTROLES PANTALLA DE INICIO ---
+  const btnModeAi = document.getElementById("mode-ai");
+  const btnModePvp = document.getElementById("mode-pvp");
+  const btnMapExact = document.getElementById("map-exact");
+  const btnMapRandom = document.getElementById("map-random");
+  const btnTurnHuman = document.getElementById("turn-human");
+  const btnTurnAi = document.getElementById("turn-ai");
+  const p1FirstGroup = document.getElementById("p1-first-group");
+
+  btnModeAi.addEventListener("click", () => {
+    cfgMode = "ai";
+    btnModeAi.classList.add("active");
+    btnModePvp.classList.remove("active");
+    p1FirstGroup.style.display = "block";
+  });
+
+  btnModePvp.addEventListener("click", () => {
+    cfgMode = "pvp";
+    btnModePvp.classList.add("active");
+    btnModeAi.classList.remove("active");
+    p1FirstGroup.style.display = "none";
+  });
+
+  btnMapExact.addEventListener("click", () => {
+    cfgMap = "exact";
+    btnMapExact.classList.add("active");
+    btnMapRandom.classList.remove("active");
+  });
+
+  btnMapRandom.addEventListener("click", () => {
+    cfgMap = "random";
+    btnMapRandom.classList.add("active");
+    btnMapExact.classList.remove("active");
+  });
+
+  btnTurnHuman.addEventListener("click", () => {
+    cfgHumanFirst = true;
+    btnTurnHuman.classList.add("active");
+    btnTurnAi.classList.remove("active");
+  });
+
+  btnTurnAi.addEventListener("click", () => {
+    cfgHumanFirst = false;
+    btnTurnAi.classList.add("active");
+    btnTurnHuman.classList.remove("active");
+  });
+
+  document.getElementById("btn-start-game").addEventListener("click", () => {
+    document.getElementById("start-screen").style.display = "none";
+    initGame();
+  });
+
+  document.getElementById("btn-menu").addEventListener("click", () => {
+    clearTimeout(aiTimer);
+    document.getElementById("end-modal").style.display = "none";
+    document.getElementById("start-screen").style.display = "flex";
+  });
+
+  document.getElementById("btn-restart").addEventListener("click", () => {
+    clearTimeout(aiTimer);
+    document.getElementById("end-modal").style.display = "none";
+    initGame();
+  });
+
+  document.getElementById("btn-play-again").addEventListener("click", () => {
+    clearTimeout(aiTimer);
+    document.getElementById("end-modal").style.display = "none";
+    initGame();
+  });
+
+  document.getElementById("btn-undo").addEventListener("click", undoMove);
+
+  // --- GEOMETRÍA HEXAGONAL (FLAT-TOP ODD-Q) ---
+  const HEX_R = 25;
+  const HEX_W = HEX_R * 2;
+  const HEX_H = Math.sqrt(3) * HEX_R;
+
+  function hexCenter(c, r) {
+    const x = 48 + c * (HEX_R * 1.52);
+    const y = 36 + r * (HEX_H * 1.02) + (c % 2 === 1 ? HEX_H * 0.51 : 0);
+    return { x, y };
+  }
+
+  function hexPoints(cx, cy, radius) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI / 180) * (60 * i);
+      pts.push(`${(cx + radius * Math.cos(ang)).toFixed(1)},${(cy + radius * Math.sin(ang)).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }
+
+  function getNeighbors(c, r) {
+    const dirsEven = [[+1, -1], [+1, 0], [0, +1], [-1, 0], [-1, -1], [0, -1]];
+    const dirsOdd  = [[+1, 0], [+1, +1], [0, +1], [-1, +1], [-1, 0], [0, -1]];
+    const dirs = (c % 2 === 0) ? dirsEven : dirsOdd;
+    const res = [];
+    for (const [dc, dr] of dirs) {
+      const key = `${c + dc},${r + dr}`;
+      if (hexMap.has(key)) res.push(key);
+    }
+    return res;
+  }
+
+  // --- INICIALIZAR TABLERO Y ESTADO ---
+  function initGame() {
+    clearTimeout(aiTimer);
+    hexMap.clear();
+
+    // Crear las 190 casillas
+    const playableKeys = [];
+    for (const col of COL_SPECS) {
+      for (const r of col.rows) {
+        const key = `${col.c},${r}`;
+        const isOasis = OASIS_COORDS.has(key);
+        hexMap.set(key, {
+          key, c: col.c, r,
+          isOasis,
+          waterHole: 0,
+          piece: null, // { type: "leader"|"camel", player: 1|2, color: colorId }
+          enclosedBy: null // { player, color } si está cercado
+        });
+        if (!isOasis) playableKeys.push(key);
+      }
+    }
+
+    // Asignar los 33 pozos de agua (11 de 1pt, 11 de 2pts, 11 de 3pts)
+    if (cfgMap === "exact") {
+      for (const [k, pts] of Object.entries(FIXED_HOLES)) {
+        if (hexMap.has(k) && !hexMap.get(k).isOasis) {
+          hexMap.get(k).waterHole = pts;
+        }
+      }
+    } else {
+      const pool = [];
+      for (let i = 0; i < 11; i++) pool.push(1, 2, 3);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const shuffled = [...playableKeys].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < pool.length; i++) {
+        hexMap.get(shuffled[i]).waterHole = pool[i];
+      }
+    }
+
+    // Nombres según modo
+    const p1Label = document.getElementById("name-p1");
+    const p2Label = document.getElementById("name-p2");
+    if (cfgMode === "ai") {
+      p1Label.textContent = cfgHumanFirst ? "Tú (J1)" : "IA (J1)";
+      p2Label.textContent = cfgHumanFirst ? "IA (J2)" : "Tú (J2)";
+    } else {
+      p1Label.textContent = "Jugador 1";
+      p2Label.textContent = "Jugador 2";
+    }
+
+    // Reiniciar variables de juego
+    currentPlayer = 1;
+    phase = "leaders";
+    leadersPlaced = { 1: [], 2: [] };
+    leaderPos = { 1: {}, 2: {} };
+    scores = { 1: 0, 2: 0 };
+    claimedOases = { 1: {}, 2: {} };
+    COLORS.forEach(c => {
+      camelsSupply[c.id] = CAMELS_PER_COLOR;
+      claimedOases[1][c.id] = new Set();
+      claimedOases[2][c.id] = new Set();
+    });
+    selectedColor = "pink";
+    camelsPlacedThisTurn = 0;
+    maxCamelsThisTurn = 1;
+    isFirstCamelTurnP1 = true;
+    historyStack = [];
+
+    renderAll();
+    checkAITurn();
+  }
+
+  function isAIPlayer(p) {
+    if (cfgMode !== "ai") return false;
+    return cfgHumanFirst ? (p === 2) : (p === 1);
+  }
+
+  // --- REGLAS DE VALIDACIÓN DE MOVIMIENTOS ---
+  function getValidHexes() {
+    const valid = new Set();
+    if (phase === "ended") return valid;
+
+    if (phase === "leaders") {
+      // Regla Devir: líder no puede ir en oasis, ni ocupado, ni adyacente a oasis, ni adyacente a otro líder
+      if (leadersPlaced[currentPlayer].includes(selectedColor)) return valid;
+      for (const [key, h] of hexMap.entries()) {
+        if (h.isOasis || h.piece !== null) continue;
+        const nbs = getNeighbors(h.c, h.r);
+        let forbidden = false;
+        for (const nk of nbs) {
+          const nh = hexMap.get(nk);
+          if (nh.isOasis || (nh.piece && nh.piece.type === "leader")) {
+            forbidden = true;
+            break;
+          }
+        }
+        if (!forbidden) valid.add(key);
+      }
+      return valid;
+    }
+
+    if (phase === "camels") {
+      if (camelsSupply[selectedColor] <= 0) return valid;
+      const myCaravan = getCaravanHexes(currentPlayer, selectedColor);
+      for (const ck of myCaravan) {
+        const ch = hexMap.get(ck);
+        for (const nk of getNeighbors(ch.c, ch.r)) {
+          const nh = hexMap.get(nk);
+          if (!nh.isOasis && nh.piece === null) {
+            valid.add(nk);
+          }
+        }
+      }
+      return valid;
+    }
+    return valid;
+  }
+
+  function getCaravanHexes(player, colorId) {
+    const startKey = leaderPos[player][colorId];
+    if (!startKey) return [];
+    const visited = new Set([startKey]);
+    const queue = [startKey];
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      const ch = hexMap.get(curr);
+      for (const nk of getNeighbors(ch.c, ch.r)) {
+        if (visited.has(nk)) continue;
+        const nh = hexMap.get(nk);
+        if (nh.piece && nh.piece.player === player && nh.piece.color === colorId) {
+          visited.add(nk);
+          queue.push(nk);
+        }
+      }
+    }
+    return Array.from(visited);
+  }
+
+  // --- DETECTAR ÁREAS CERCADAS INMEDIATAMENTE ---
+  function recomputeEnclosuresAndScores() {
+    // Limpiar marcas previas
+    for (const h of hexMap.values()) h.enclosedBy = null;
+
+    // Puntos base por pozos de agua y oasis
+    let waterPts = { 1: 0, 2: 0 };
+    let oasisPts = { 1: 0, 2: 0 };
+    let enclosedPts = { 1: 0, 2: 0 };
+
+    // Recalcular oasis alcanzados (máx 1 vez por caravana, 5 pts cada uno)
+    for (const p of [1, 2]) {
+      for (const col of COLORS) {
+        const caravan = getCaravanHexes(p, col.id);
+        const oasisFound = new Set();
+        for (const ck of caravan) {
+          const ch = hexMap.get(ck);
+          for (const nk of getNeighbors(ch.c, ch.r)) {
+            if (hexMap.get(nk).isOasis) oasisFound.add(nk);
+          }
+        }
+        oasisPts[p] += oasisFound.size * 5;
+      }
+    }
+
+    // Buscar componentes conexas de casillas vacías (incluyendo oasis vacíos como espacio interno, pero oasis no dan punto extra)
+    const visitedEmpty = new Set();
+    for (const [key, h] of hexMap.entries()) {
+      if (h.piece !== null || visitedEmpty.has(key)) continue;
+
+      const comp = [];
+      const queue = [key];
+      visitedEmpty.add(key);
+      const borderOwners = new Set();
+      let touchesOutside = false;
+
+      while (queue.length > 0) {
+        const curr = queue.shift();
+        const ch = hexMap.get(curr);
+        comp.push(ch);
+
+        // Si tiene menos de 6 vecinos en el tablero, toca el borde exterior del desierto (o la roca central)
+        const nbs = getNeighbors(ch.c, ch.r);
+        if (nbs.length < 6) {
+          touchesOutside = true;
+        }
+
+        for (const nk of nbs) {
+          const nh = hexMap.get(nk);
+          if (nh.piece === null) {
+            if (!visitedEmpty.has(nk)) {
+              visitedEmpty.add(nk);
+              queue.push(nk);
+            }
+          } else {
+            borderOwners.add(`${nh.piece.player}:${nh.piece.color}`);
+          }
+        }
+      }
+
+      // Si no toca el borde exterior y está rodeado por una única caravana (mismo jugador y color)
+      if (!touchesOutside && borderOwners.size === 1) {
+        const [pStr, colId] = Array.from(borderOwners)[0].split(":");
+        const ownerP = Number(pStr);
+        for (const cell of comp) {
+          if (!cell.isOasis) {
+            cell.enclosedBy = { player: ownerP, color: colId };
+            enclosedPts[ownerP] += 1;
+          }
+        }
+      }
+    }
+
+    // Sumar puntos almacenados de pozos recolectados
+    scores[1] = baseWaterScore[1] + oasisPts[1] + enclosedPts[1];
+    scores[2] = baseWaterScore[2] + oasisPts[2] + enclosedPts[2];
+    lastBreakdown = { water: { ...baseWaterScore }, oasis: oasisPts, enclosed: enclosedPts };
+  }
+
+  let baseWaterScore = { 1: 0, 2: 0 };
+  let lastBreakdown = { water: {1:0, 2:0}, oasis: {1:0, 2:0}, enclosed: {1:0, 2:0} };
+
+  // --- GUARDAR ESTADO PARA DESHACER ---
+  function saveSnapshot() {
+    const boardSnap = [];
+    for (const [k, h] of hexMap.entries()) {
+      boardSnap.push([k, h.piece ? { ...h.piece } : null]);
+    }
+    historyStack.push({
+      boardSnap,
+      currentPlayer,
+      phase,
+      leadersPlaced: { 1: [...leadersPlaced[1]], 2: [...leadersPlaced[2]] },
+      leaderPos: { 1: { ...leaderPos[1] }, 2: { ...leaderPos[2] } },
+      camelsSupply: { ...camelsSupply },
+      baseWaterScore: { ...baseWaterScore },
+      selectedColor,
+      camelsPlacedThisTurn,
+      maxCamelsThisTurn,
+      isFirstCamelTurnP1
+    });
+    document.getElementById("btn-undo").disabled = false;
+  }
+
+  function undoMove() {
+    if (historyStack.length === 0) return;
+    clearTimeout(aiTimer);
+
+    // Si jugamos contra IA, retrocedemos hasta el último turno humano
+    let snap = historyStack.pop();
+    while (cfgMode === "ai" && isAIPlayer(snap.currentPlayer) && historyStack.length > 0) {
+      snap = historyStack.pop();
+    }
+
+    for (const [k, p] of snap.boardSnap) {
+      hexMap.get(k).piece = p;
+    }
+    currentPlayer = snap.currentPlayer;
+    phase = snap.phase;
+    leadersPlaced = snap.leadersPlaced;
+    leaderPos = snap.leaderPos;
+    camelsSupply = snap.camelsSupply;
+    baseWaterScore = snap.baseWaterScore;
+    selectedColor = snap.selectedColor;
+    camelsPlacedThisTurn = snap.camelsPlacedThisTurn;
+    maxCamelsThisTurn = snap.maxCamelsThisTurn;
+    isFirstCamelTurnP1 = snap.isFirstCamelTurnP1;
+
+    document.getElementById("btn-undo").disabled = (historyStack.length === 0);
+    recomputeEnclosuresAndScores();
+    renderAll();
+  }
+
+  // --- EJECUTAR ACCIÓN EN HEXÁGONO ---
+  function handleHexClick(key) {
+    if (phase === "ended" || isAIPlayer(currentPlayer)) return;
+    const valid = getValidHexes();
+    if (!valid.has(key)) return;
+    applyMove(key, selectedColor);
+  }
+
+  function applyMove(key, colorId) {
+    saveSnapshot();
+    const h = hexMap.get(key);
+
+    if (phase === "leaders") {
+      h.piece = { type: "leader", player: currentPlayer, color: colorId };
+      leadersPlaced[currentPlayer].push(colorId);
+      leaderPos[currentPlayer][colorId] = key;
+
+      // ¿Ya colocaron los 5 líderes ambos jugadores? (10 líderes en total)
+      if (leadersPlaced[1].length === 5 && leadersPlaced[2].length === 5) {
+        phase = "camels";
+        currentPlayer = 1; // El Jugador 1 empieza la fase de camellos con 1 camello (regla oficial 2P)
+        camelsPlacedThisTurn = 0;
+        maxCamelsThisTurn = 1;
+        isFirstCamelTurnP1 = true;
+        selectedColor = getFirstAvailableCamelColor(1);
+      } else {
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        // Seleccionar automáticamente un color que el siguiente jugador aún no haya puesto
+        // y que en el primer turno del J2 sea distinto al del J1
+        const avail = COLORS.filter(c => {
+          if (leadersPlaced[currentPlayer].includes(c.id)) return false;
+          if (leadersPlaced[1].length === 1 && leadersPlaced[2].length === 0 && c.id === leadersPlaced[1][0]) {
+            return false;
+          }
+          return true;
+        });
+        if (avail.length > 0) selectedColor = avail[0].id;
+      }
+      recomputeEnclosuresAndScores();
+      renderAll();
+      checkAITurn();
+      return;
+    }
+
+    if (phase === "camels") {
+      h.piece = { type: "camel", player: currentPlayer, color: colorId };
+      camelsSupply[colorId] -= 1;
+      if (h.waterHole > 0) {
+        baseWaterScore[currentPlayer] += h.waterHole;
+      }
+      camelsPlacedThisTurn += 1;
+      recomputeEnclosuresAndScores();
+
+      // Fin de partida si se agota cualquier color de camellos
+      const anyColorEmpty = COLORS.some(c => camelsSupply[c.id] <= 0);
+      if (anyColorEmpty) {
+        endGame("¡Se agotó una reserva de camellos!");
+        return;
+      }
+
+      // Verificar si completó los camellos de su turno o si ya no tiene movimientos legales
+      const nextValidExists = hasAnyLegalCamelMove(currentPlayer);
+      if (camelsPlacedThisTurn >= maxCamelsThisTurn || !nextValidExists) {
+        if (currentPlayer === 1 && isFirstCamelTurnP1) {
+          isFirstCamelTurnP1 = false;
+        }
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+        camelsPlacedThisTurn = 0;
+        maxCamelsThisTurn = 2;
+
+        if (!hasAnyLegalCamelMove(currentPlayer)) {
+          const other = currentPlayer === 1 ? 2 : 1;
+          if (!hasAnyLegalCamelMove(other)) {
+            endGame("¡Ningún jugador tiene movimientos disponibles!");
+            return;
+          } else {
+            currentPlayer = other;
+          }
+        }
+        if (getValidHexes().size === 0) {
+          selectedColor = getFirstAvailableCamelColor(currentPlayer);
+        }
+      } else {
+        if (getValidHexes().size === 0) {
+          selectedColor = getFirstAvailableCamelColor(currentPlayer);
+        }
+      }
+
+      renderAll();
+      checkAITurn();
+    }
+  }
+
+  function hasAnyLegalCamelMove(player) {
+    const savedColor = selectedColor;
+    const savedPlayer = currentPlayer;
+    currentPlayer = player;
+    let canMove = false;
+    for (const c of COLORS) {
+      if (camelsSupply[c.id] <= 0) continue;
+      selectedColor = c.id;
+      if (getValidHexes().size > 0) {
+        canMove = true;
+        break;
+      }
+    }
+    selectedColor = savedColor;
+    currentPlayer = savedPlayer;
+    return canMove;
+  }
+
+  function getFirstAvailableCamelColor(player) {
+    const savedColor = selectedColor;
+    const savedPlayer = currentPlayer;
+    currentPlayer = player;
+    let found = COLORS[0].id;
+    for (const c of COLORS) {
+      if (camelsSupply[c.id] <= 0) continue;
+      selectedColor = c.id;
+      if (getValidHexes().size > 0) {
+        found = c.id;
+        break;
+      }
+    }
+    selectedColor = savedColor;
+    currentPlayer = savedPlayer;
+    return found;
+  }
+
+  // --- INTELIGENCIA ARTIFICIAL TÁCTICA ---
+  function checkAITurn() {
+    if (phase === "ended" || !isAIPlayer(currentPlayer)) return;
+    aiTimer = setTimeout(() => {
+      if (phase === "leaders") {
+        // Elegir color permitido
+        const availColors = COLORS.filter(c => {
+          if (leadersPlaced[currentPlayer].includes(c.id)) return false;
+          if (leadersPlaced[1].length === 1 && leadersPlaced[2].length === 0 && c.id === leadersPlaced[1][0]) return false;
+          return true;
+        });
+        const chosenCol = availColors[Math.floor(Math.random() * availColors.length)].id;
+        selectedColor = chosenCol;
+        const valid = Array.from(getValidHexes());
+        if (valid.length === 0) return;
+
+        // Evaluar mejores casillas cerca de pozos altos y zonas abiertas
+        let bestKey = valid[0];
+        let bestScore = -999;
+        for (const k of valid) {
+          const h = hexMap.get(k);
+          let val = Math.random() * 1.5;
+          for (const nk of getNeighbors(h.c, h.r)) {
+            const nh = hexMap.get(nk);
+            val += nh.waterHole * 2.2;
+            for (const nnk of getNeighbors(nh.c, nh.r)) {
+              const nnh = hexMap.get(nnk);
+              if (nnh.isOasis) val += 1.5;
+              val += nnh.waterHole * 0.7;
+            }
+          }
+          // Penalizar bordes extremos
+          val += getNeighbors(h.c, h.r).length * 0.8;
+          if (val > bestScore) {
+            bestScore = val;
+            bestKey = k;
+          }
+        }
+        applyMove(bestKey, chosenCol);
+        return;
+      }
+
+      if (phase === "camels") {
+        let bestMove = null;
+        let bestScore = -9999;
+
+        for (const c of COLORS) {
+          if (camelsSupply[c.id] <= 0) continue;
+          selectedColor = c.id;
+          const valid = Array.from(getValidHexes());
+          for (const k of valid) {
+            const h = hexMap.get(k);
+            let val = h.waterHole * 4.5 + Math.random() * 0.8;
+
+            // Bonus si conecta con un oasis aún no reclamado por esta caravana
+            const caravan = new Set(getCaravanHexes(currentPlayer, c.id));
+            const existingOases = new Set();
+            for (const ck of caravan) {
+              for (const nk of getNeighbors(hexMap.get(ck).c, hexMap.get(ck).r)) {
+                if (hexMap.get(nk).isOasis) existingOases.add(nk);
+              }
+            }
+            for (const nk of getNeighbors(h.c, h.r)) {
+              const nh = hexMap.get(nk);
+              if (nh.isOasis && !existingOases.has(nk)) val += 6.5;
+              if (nh.waterHole > 0 && !nh.piece) val += nh.waterHole * 1.4;
+              // Bloquear avance rival
+              if (nh.piece && nh.piece.player !== currentPlayer) val += 1.6;
+            }
+
+            if (val > bestScore) {
+              bestScore = val;
+              bestMove = { key: k, color: c.id };
+            }
+          }
+        }
+
+        if (bestMove) {
+          selectedColor = bestMove.color;
+          applyMove(bestMove.key, bestMove.color);
+        }
+      }
+    }, 420);
+  }
+
+  // --- FINALIZAR PARTIDA Y PUNTUACIÓN ---
+  function endGame(reason) {
+    phase = "ended";
+    recomputeEnclosuresAndScores();
+
+    // Bonus mayorías por color (10 pts al jugador con más camellos colocados de cada color; empate = nadie)
+    const majorityPts = { 1: 0, 2: 0 };
+    const colorCounts = { 1: {}, 2: {} };
+    COLORS.forEach(c => { colorCounts[1][c.id] = 0; colorCounts[2][c.id] = 0; });
+
+    for (const h of hexMap.values()) {
+      if (h.piece && h.piece.type === "camel") {
+        colorCounts[h.piece.player][h.piece.color] += 1;
+      }
+    }
+    const majorityDetails = [];
+    for (const c of COLORS) {
+      const c1 = colorCounts[1][c.id];
+      const c2 = colorCounts[2][c.id];
+      if (c1 > c2) {
+        majorityPts[1] += 10;
+        majorityDetails.push(`${c.name}: J1 (+10)`);
+      } else if (c2 > c1) {
+        majorityPts[2] += 10;
+        majorityDetails.push(`${c.name}: J2 (+10)`);
+      } else {
+        majorityDetails.push(`${c.name}: Empate (0)`);
+      }
+    }
+
+    const total1 = scores[1] + majorityPts[1];
+    const total2 = scores[2] + majorityPts[2];
+    scores[1] = total1;
+    scores[2] = total2;
+    renderAll();
+
+    const n1 = document.getElementById("name-p1").textContent;
+    const n2 = document.getElementById("name-p2").textContent;
+    let winnerText = "¡Empate!";
+    if (total1 > total2) winnerText = `¡Gana ${n1}!`;
+    if (total2 > total1) winnerText = `¡Gana ${n2}!`;
+
+    document.getElementById("end-title").textContent = winnerText;
+    document.getElementById("end-breakdown").innerHTML = `
+      <p style="margin-bottom:8px; color:#e09f3e;"><strong>${reason}</strong></p>
+      <p><strong>${n1}: ${total1} pts</strong> (Pozos: ${lastBreakdown.water[1]} · Oasis: ${lastBreakdown.oasis[1]} · Cercados: ${lastBreakdown.enclosed[1]} · Mayorías: ${majorityPts[1]})</p>
+      <p style="margin-top:6px;"><strong>${n2}: ${total2} pts</strong> (Pozos: ${lastBreakdown.water[2]} · Oasis: ${lastBreakdown.oasis[2]} · Cercados: ${lastBreakdown.enclosed[2]} · Mayorías: ${majorityPts[2]})</p>
+      <p style="margin-top:8px; font-size:0.8rem; color:#b8a68e;">Mayorías: ${majorityDetails.join(" | ")}</p>
+    `;
+    document.getElementById("end-modal").style.display = "flex";
+  }
+
+  // --- RENDERIZADO COMPLETO ---
+  function renderAll() {
+    document.getElementById("score-p1").textContent = scores[1];
+    document.getElementById("score-p2").textContent = scores[2];
+
+    const box1 = document.getElementById("box-p1");
+    const box2 = document.getElementById("box-p2");
+    box1.classList.toggle("active-p1", currentPlayer === 1 && phase !== "ended");
+    box2.classList.toggle("active-p2", currentPlayer === 2 && phase !== "ended");
+
+    const pName = currentPlayer === 1 ? document.getElementById("name-p1").textContent : document.getElementById("name-p2").textContent;
+    const statusEl = document.getElementById("status-text");
+
+    if (phase === "leaders") {
+      const numLeader = leadersPlaced[currentPlayer].length + 1;
+      statusEl.textContent = `Fase Líderes · Turno de ${pName}: Coloca tu líder ${numLeader}/5`;
+    } else if (phase === "camels") {
+      const rem = maxCamelsThisTurn - camelsPlacedThisTurn;
+      statusEl.textContent = `Fase Caravanas · Turno de ${pName}: Coloca ${rem} camello${rem > 1 ? "s" : ""} más`;
+    } else {
+      statusEl.textContent = "Partida finalizada";
+    }
+
+    renderColorSelector();
+    renderBoard();
+  }
+
+  function renderColorSelector() {
+    const container = document.getElementById("color-selector");
+    container.innerHTML = "";
+
+    COLORS.forEach(c => {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "color-pill";
+
+      let isDisabled = false;
+      let labelText = `${c.name} (${camelsSupply[c.id]})`;
+
+      if (phase === "leaders") {
+        const alreadyPlaced = leadersPlaced[currentPlayer].includes(c.id);
+        const forbiddenFirstP2 = (leadersPlaced[1].length === 1 && leadersPlaced[2].length === 0 && c.id === leadersPlaced[1][0]);
+        isDisabled = alreadyPlaced || forbiddenFirstP2 || isAIPlayer(currentPlayer);
+        labelText = alreadyPlaced ? `${c.name} ✓` : c.name;
+      } else if (phase === "camels") {
+        isDisabled = (camelsSupply[c.id] <= 0) || isAIPlayer(currentPlayer);
+      } else {
+        isDisabled = true;
+      }
+
+      if (selectedColor === c.id && !isDisabled) pill.classList.add("selected");
+      if (isDisabled) pill.classList.add("disabled");
+
+      pill.innerHTML = `<span class="dot" style="background:${c.hex}"></span>${labelText}`;
+      pill.addEventListener("click", () => {
+        if (isDisabled) return;
+        selectedColor = c.id;
+        renderAll();
+      });
+      container.appendChild(pill);
+    });
+  }
+
+  function renderBoard() {
+    const svg = document.getElementById("board");
+    svg.innerHTML = "";
+    const validSet = isAIPlayer(currentPlayer) ? new Set() : getValidHexes();
+
+    for (const h of hexMap.values()) {
+      const { x, y } = hexCenter(h.c, h.r);
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+      const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+      poly.setAttribute("points", hexPoints(x, y, HEX_R - 1));
+      poly.classList.add("hex-poly");
+
+      let fill = "#e8cfa6";
+      let stroke = "#b89664";
+      if (h.isOasis) {
+        fill = "#2d6a4f";
+        stroke = "#1b4332";
+      } else if (h.enclosedBy) {
+        const cObj = COLORS.find(c => c.id === h.enclosedBy.color);
+        fill = cObj ? cObj.hex + "44" : "#e8cfa6";
+      }
+
+      poly.setAttribute("fill", fill);
+      poly.setAttribute("stroke", stroke);
+      poly.setAttribute("stroke-width", "1.4");
+      if (validSet.has(h.key)) poly.classList.add("hex-valid");
+
+      poly.addEventListener("click", () => handleHexClick(h.key));
+      g.appendChild(poly);
+
+      // Dibujar Oasis (Palmera)
+      if (h.isOasis) {
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", x);
+        txt.setAttribute("y", y + 6);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "20");
+        txt.setAttribute("pointer-events", "none");
+        txt.textContent = "🌴";
+        g.appendChild(txt);
+      }
+      // Dibujar Pozo de agua si no hay ficha encima
+      else if (h.waterHole > 0 && !h.piece) {
+        const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circ.setAttribute("cx", x);
+        circ.setAttribute("cy", y);
+        circ.setAttribute("r", "11");
+        circ.setAttribute("fill", h.waterHole === 3 ? "#0284c7" : (h.waterHole === 2 ? "#0ea5e9" : "#38bdf8"));
+        circ.setAttribute("stroke", "#ffffff");
+        circ.setAttribute("stroke-width", "1.5");
+        circ.setAttribute("pointer-events", "none");
+        g.appendChild(circ);
+
+        const wTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        wTxt.setAttribute("x", x);
+        wTxt.setAttribute("y", y + 4);
+        wTxt.setAttribute("text-anchor", "middle");
+        wTxt.setAttribute("fill", "#ffffff");
+        wTxt.setAttribute("font-size", "12");
+        wTxt.setAttribute("font-weight", "800");
+        wTxt.setAttribute("pointer-events", "none");
+        wTxt.textContent = h.waterHole;
+        g.appendChild(wTxt);
+      }
+
+      // Dibujar Pieza (Líder o Camello)
+      if (h.piece) {
+        const cObj = COLORS.find(c => c.id === h.piece.color);
+        const ownerBorder = h.piece.player === 1 ? "#3b82f6" : "#ef4444";
+
+        const pCirc = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        pCirc.setAttribute("cx", x);
+        pCirc.setAttribute("cy", y);
+        pCirc.setAttribute("r", h.piece.type === "leader" ? "15.5" : "13");
+        pCirc.setAttribute("fill", cObj.hex);
+        pCirc.setAttribute("stroke", ownerBorder);
+        pCirc.setAttribute("stroke-width", h.piece.type === "leader" ? "3.5" : "2.5");
+        pCirc.setAttribute("pointer-events", "none");
+        g.appendChild(pCirc);
+
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        icon.setAttribute("x", x);
+        icon.setAttribute("y", y + 4.5);
+        icon.setAttribute("text-anchor", "middle");
+        icon.setAttribute("fill", "#ffffff");
+        icon.setAttribute("font-size", h.piece.type === "leader" ? "13" : "11");
+        icon.setAttribute("font-weight", "900");
+        icon.setAttribute("pointer-events", "none");
+        icon.textContent = h.piece.type === "leader" ? `L${h.piece.player}` : `J${h.piece.player}`;
+        g.appendChild(icon);
+      }
+
+      // Marca visual si el hexágono está cercado
+      if (h.enclosedBy && !h.isOasis) {
+        const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", y + 13);
+        dot.setAttribute("r", "3");
+        dot.setAttribute("fill", h.enclosedBy.player === 1 ? "#3b82f6" : "#ef4444");
+        dot.setAttribute("pointer-events", "none");
+        g.appendChild(dot);
+      }
+
+      svg.appendChild(g);
+    }
+  }
+});
+</script>
+</body>
+</html>
